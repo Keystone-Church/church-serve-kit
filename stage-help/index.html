@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage Help</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one narrow column, phone first. Question card on top, answers as big stacked buttons, solution card ends each path. */
+:root{
+  --bg:#eef3f5;
+  --surface:#ffffff;
+  --ink:#13242c;
+  --muted:#566b75;
+  --line:#d3dee3;
+  --accent:#0b7f9c;
+  --accent-soft:#dff1f6;
+  --fix:#1d7a45;
+  --fix-soft:#e2f3e9;
+  --help:#a8471f;
+  --help-soft:#fbeae2;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d171c; --surface:#15232a; --ink:#e4eef2; --muted:#93a9b3; --line:#273a43;
+    --accent:#3cc3e2; --accent-soft:#163846; --fix:#5ccf8c; --fix-soft:#16352a; --help:#f0936a; --help-soft:#3a2219;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d171c; --surface:#15232a; --ink:#e4eef2; --muted:#93a9b3; --line:#273a43;
+  --accent:#3cc3e2; --accent-soft:#163846; --fix:#5ccf8c; --fix-soft:#16352a; --help:#f0936a; --help-soft:#3a2219;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 0;font-size:15px}
+.nav{display:flex;gap:8px}
+.ghost{font:inherit;font-size:15px;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.ghost:hover{border-color:var(--accent)}
+.trail{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.trail li{font-size:13px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.where{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:3px 8px}
+.q{font-family:var(--display);font-weight:600;font-size:28px;line-height:1.1;margin:0;text-wrap:balance}
+.hint{margin:0;color:var(--muted)}
+.answers{display:flex;flex-direction:column;gap:10px}
+.answers.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.ans{font:inherit;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:56px;justify-content:center}
+.ans:hover{border-color:var(--accent)}
+.ans b{font-weight:700}
+.ans small{color:var(--muted);font-size:14px}
+.group-label{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 0 -4px}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sol{border-width:2px}
+.sol.fix{border-color:var(--fix)}
+.sol.help{border-color:var(--help)}
+.verdict{display:flex;flex-direction:column;gap:2px}
+.verdict .lab{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.fix .verdict .lab{color:var(--fix)}
+.help .verdict .lab{color:var(--help)}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;border-radius:12px;padding:13px 18px;cursor:pointer;border:2px solid transparent;flex:1 1 180px}
+.btn.ok{background:var(--fix);color:#fff}
+:root[data-theme="dark"] .btn.ok{color:#0d171c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.ok{color:#0d171c}}
+.btn.no{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.no:hover{border-color:var(--help)}
+.tried{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+.note{font-size:15px;background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:0}
+.rules{margin:0;padding-left:20px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+summary{font-family:var(--display);font-weight:600;font-size:22px;cursor:pointer}
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.q-mark{color:var(--help);font-weight:700}
+.foot{font-size:13px;color:var(--muted);margin:0}
+@media (prefers-reduced-motion: no-preference){.card{animation:in .18s ease-out}}
+@keyframes in{from{transform:translateY(4px)}to{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><!-- @church -->Your Church<!-- /@church --> <span>Stage Help</span></h1>
+      <p class="sub">Answer the questions. You'll get the likely cause and the fix.</p>
+    </div>
+    <div class="nav" id="nav"></div>
+  </header>
+  <ul class="trail" id="trail" aria-label="Your answers so far"></ul>
+  <main id="app" aria-live="polite"></main>
+
+  <details id="ref">
+    <summary>Our setup at a glance</summary>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Source</th><th>Mixer channel</th><th>Plugs into</th></tr></thead>
+        <tbody id="ref-sources"></tbody>
+      </table>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Monitor mix</th><th>Bus</th><th>Type</th></tr></thead>
+        <tbody id="ref-mixes"></tbody>
+      </table>
+    </div>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Gear</th><th>Where</th></tr></thead>
+        <tbody>
+          <tr><td>Main mixer (X32 Rack, IP 192.168.1.2)</td><td>Stage-left rack</td></tr>
+          <tr><td>Stage box (second X32 Rack, linked by AES50)</td><td>Stage-right rack</td></tr>
+          <tr><td>Shure BLX88 wireless receiver</td><td>Stage-left rack</td></tr>
+          <tr><td>Audio-Technica wireless receiver</td><td>Stage-right rack</td></tr>
+          <tr><td>Rockville RPA5 wedge amps</td><td>One in each stage rack</td></tr>
+          <tr><td>Crown XLS1500 amps (mains, subs)</td><td>Stage-left rack</td></tr>
+          <tr><td>Mixer laptop (Surface, X32-Edit)</td><td>Booth</td></tr>
+          <tr><td>Stream/Proclaim computer, ATEM Mini, Rolls splitter box</td><td>Booth</td></tr>
+          <tr><td>ATEM inputs: 1 center stage, 2 stage left, 3 wide overview, 4 empty (never use)</td><td>Booth</td></tr>
+          <tr><td>HDMI splitter (OBS picture to booth Dell, fellowship hall, cry room)</td><td>Booth, by the Dell</td></tr>
+          <tr><td>RadioShack amp (fellowship hall, cry room)</td><td>Booth</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="foot"><span class="q-mark">?</span> = jack number not confirmed yet.</p>
+  </details>
+</div>
+
+<script>
+// ---------- OUR SETUP (edit here when things change) ----------
+const SOURCES = [
+  {id:"singer1", name:"Singer 1", group:"Singers", ch:"Ch 1", kind:"vocal", jack:"stage-left rack, input 1"},
+  {id:"singer2", name:"Singer 2", group:"Singers", ch:"Ch 2", kind:"vocal", jack:"stage-left rack, input 2"},
+  {id:"singer3", name:"Singer 3", group:"Singers", ch:"Ch 4", kind:"vocal", jack:"stage-left rack, input 4"},
+  {id:"singer4", name:"Singer 4", group:"Singers", ch:"Ch 10", kind:"vocal", jack:"stage-left rack, input 10"},
+  {id:"preach", name:"Pastor's mic (Preach)", group:"Pulpit", ch:"Ch 3 (Mic 4 Preach)", kind:"vocal", jack:"stage-left rack, input 3"},
+  {id:"bass", name:"Bass", group:"Instruments", ch:"Ch 8", kind:"inst", jack:"stage-left rack, input 8 (through the blue Samson DI box by the wall floor box)"},
+  {id:"piano", name:"Piano", group:"Instruments", ch:"Aux 5", kind:"aux", jack:"Aux In 5, back of the stage-left X32"},
+  {id:"lgtr", name:"Left Guitar", group:"Instruments", ch:"Aux 3/4", kind:"aux", jack:"Aux In 3 and 4, back of the stage-left X32 (from the Line 6 POD Go on the floor)"},
+  {id:"rgtr", name:"Right Guitar (usually acoustic)", group:"Instruments", ch:"Ch 21/22", kind:"stagebox", sub:"inst", jack:"stage-right rack, inputs 5 and 6 (through the blue Samson DI box on the floor)"},
+  {id:"hats", name:"Hi-hat", group:"Drums", ch:"Ch 26 (Hats)", kind:"stagebox", sub:"drum", jack:"stage-right rack, input 10 (white tape; HI HAT output on the drum module)"},
+  {id:"kick", name:"Kick", group:"Drums", ch:"Ch 27", kind:"stagebox", sub:"drum", jack:"stage-right rack, input 11 (yellow tape; KICK output on the drum module)"},
+  {id:"snare", name:"Snare", group:"Drums", ch:"Ch 28", kind:"stagebox", sub:"drum", jack:"stage-right rack, input 12 (green tape; SNARE output on the drum module)"},
+  {id:"tom-d", name:"Tom drum", group:"Drums", ch:"Ch 29", kind:"stagebox", sub:"drum", jack:"stage-right rack, input 13 (yellow tape; TOM output on the drum module)"},
+  {id:"crash", name:"Crash", group:"Drums", ch:"Ch 30", kind:"stagebox", sub:"drum", jack:"stage-right rack, input 14 (blue tape; CRASH output on the drum module)"},
+  {id:"ride", name:"Ride", group:"Drums", ch:"Ch 31", kind:"stagebox", sub:"drum", jack:"stage-right rack, input 15 (red tape; RIDE output on the drum module)"},
+  {id:"video", name:"Video playback", group:"Other", ch:"Aux 6 (Video)", kind:"video", jack:"Aux In 6, back of the stage-left X32"},
+  {id:"spare", name:"Spare wireless mic", group:"Other", ch:"Ch 5", kind:"vocal", jack:"stage-left rack, input 5, from the Shure BLX88 receiver"}
+];
+const MIXES = [
+  {id:"lf-singer", name:"Singers' floor wedge", bus:"Bus 1 (LF Singer)", type:"wedge"},
+  {id:"lf-piano", name:"Piano floor wedge", bus:"Bus 3 (LF Piano)", type:"wedge"},
+  {id:"drum-stage", name:"Drum stage", bus:"Bus 9 (drum stage)", type:"wedge"},
+  {id:"rf-singers", name:"Singers' wireless in-ears", bus:"Bus 10 (RF Singers)", type:"iem"},
+  {id:"ie-bass", name:"Bass in-ears", bus:"Bus 2 (IE Bass)", type:"iem"},
+  {id:"ie-piano", name:"Piano in-ears", bus:"Bus 4 (IE Piano)", type:"iem"},
+  {id:"ie-lgtr", name:"Left Guitar in-ears", bus:"Bus 6 (IE L-Guitar)", type:"iem"},
+  {id:"ie-rgtr", name:"Right Guitar in-ears", bus:"Bus 12 (IE R-Guitar)", type:"iem"},
+  {id:"drums-ie", name:"Drummer in-ears", bus:"Bus 11 (DRUMS)", type:"iem"}
+];
+const HELP_WHO = "the sound lead or the pastor";
+
+// ---------- QUESTIONS AND SOLUTIONS ----------
+// Question: {where, q, hint, answers:[{label, small, to}]}
+// Solution: {sol:"fix", cause, steps:[...], next}  (next = where "Still not working" goes; omit for Get help)
+const N = {
+start:{q:"What's going wrong?", grid:true, answers:[
+  {label:"A mic or instrument isn't coming through", to:"ns-who"},
+  {label:"Someone can't hear themselves", small:"Wedge or in-ears", to:"mon-who"},
+  {label:"Feedback or squealing", to:"fb-1"},
+  {label:"Hum, buzz or crackle", to:"hum-1"},
+  {label:"All the drums dropped out", small:"Or several channels at once", to:"ekit-all"},
+  {label:"Livestream sound problem", to:"sa-what"},
+  {label:"Livestream picture, lyrics or going live", to:"sv-what"},
+  {label:"TVs aren't showing slides", to:"scr-1"},
+  {label:"Fellowship hall or cry room TVs wrong", small:"Green, frozen, wallpaper or blank", to:"hall-1"},
+  {label:"Mixer laptop won't connect", to:"lap-1"}
+]},
+
+// ===== NO SOUND =====
+"ns-who":{q:"Who or what isn't coming through?", picker:"source"},
+"ns-meter":{where:"Mixer laptop", q:"Find {ch} in X32-Edit. When {name} plays or talks, does its meter move?",
+  hint:"The meter is the thin bar beside the channel's fader.", answers:[
+  {label:"Yes, the meter moves", small:"The mixer is getting sound", to:"ns-heard"},
+  {label:"No, it's flat", to:"route-physical"},
+  {label:"I can't find the channel", to:"sol-find-ch"}
+]},
+"ns-heard":{q:"Where is {name} missing?", answers:[
+  {label:"In the room speakers", to:"ns-strip"},
+  {label:"Only in someone's monitor", to:"mon-who"},
+  {label:"Only on the livestream", to:"sa-meter"}
+]},
+"ns-strip":{where:"Mixer laptop", q:"Look at {ch}'s fader strip. What do you see?", answers:[
+  {label:"The Mute button is red", to:"sol-ch-muted"},
+  {label:"The fader is all the way down", to:"sol-fader"},
+  {label:"Singers All, Instruments All or Drums All is muted or down", small:"Those are the DCA faders", to:"sol-dca"},
+  {label:"A Mute Group button (1–6) is lit", to:"sol-mutegrp"},
+  {label:"Everything looks normal", to:"sol-lr"}
+]},
+"ns-wireless":{q:"Is {name}'s mic wireless?", answers:[
+  {label:"Yes, no cable", to:"wl-light"},
+  {label:"No, it has a cable", to:"wd-cable"}
+]},
+
+// wireless
+"wl-light":{where:"On the mic", q:"Look at the mic's power light. What is it doing?", answers:[
+  {label:"No light at all", to:"sol-batt-dead"},
+  {label:"Red or blinking", to:"sol-batt-low"},
+  {label:"Steady green", to:"wl-mute"}
+]},
+"wl-mute":{where:"On the mic", q:"Is the mic's mute switch turned on?", answers:[
+  {label:"Yes, it was muted", to:"sol-mic-muted"},
+  {label:"No, or it has no mute switch", to:"wl-rx"}
+]},
+"wl-rx":{where:"Stage rack", q:"At the wireless receiver, does that mic's audio light flicker when they talk?",
+  hint:"Shure BLX88 is in the stage-left rack. The Audio-Technica is in the stage-right rack.", answers:[
+  {label:"Yes, it flickers", to:"sol-rx-cable"},
+  {label:"No, nothing", to:"sol-rf"}
+]},
+
+// wired mic / local instrument
+"wd-cable":{where:"On stage", q:"Is the cable plugged in firmly at both ends?",
+  hint:"Check the mic or instrument end, and where it plugs in: {jack}.", answers:[
+  {label:"One end was loose or unplugged", to:"sol-loose"},
+  {label:"Both ends are tight", to:"wd-swap"}
+]},
+"wd-swap":{where:"On stage", q:"Swap in a cable you know works. Does {name} come through now?", answers:[
+  {label:"Yes, it works now", to:"sol-bad-cable"},
+  {label:"No, still nothing", to:"wd-phantom"}
+]},
+"wd-phantom":{q:"Does this need phantom power?",
+  hint:"Condenser mics (most drum, choir and podium mics) and active DI boxes need it. Regular handheld vocal mics don't.", answers:[
+  {label:"Yes, or I'm not sure", to:"sol-48v"},
+  {label:"No, it's a regular mic or passive DI", to:"sol-source"}
+]},
+
+// instruments
+"inst-1":{where:"Ask the musician", q:"Is anything on {name}'s end turned down or off?", answers:[
+  {label:"Volume knob is down", to:"sol-inst-vol"},
+  {label:"Tuner or mute pedal is on", to:"sol-tuner"},
+  {label:"Pedalboard or amp has no power", to:"sol-pedal-power"},
+  {label:"Everything is on and up", to:"inst-di"}
+]},
+"inst-di":{where:"On stage", q:"Does {name} go through a DI box?", hint:"A small metal box on the floor between the instrument and the stage cable.", answers:[
+  {label:"Yes, and its cable is loose", to:"sol-loose"},
+  {label:"Yes, and it's an active DI (battery or power)", to:"sol-48v"},
+  {label:"Yes, looks fine", to:"wd-cable"},
+  {label:"No DI, or not sure", to:"wd-cable"}
+]},
+
+// aux inputs (piano, left guitar)
+"aux-1":{where:"Ask the musician", q:"Is {name} turned on and turned up?", answers:[
+  {label:"Volume or master slider was down", to:"sol-inst-vol"},
+  {label:"Modeler, pedalboard or keyboard was off", to:"sol-pedal-power"},
+  {label:"Tuner is showing on the screen", to:"sol-tuner"},
+  {label:"It's on and up", to:"aux-jack"}
+]},
+"aux-jack":{where:"Stage-left rack, back", q:"Is {name}'s cable plugged into {jack}?", hint:"These are the 1/4-inch AUX IN jacks on the back of the main X32.", answers:[
+  {label:"Loose or unplugged", to:"sol-loose"},
+  {label:"In the wrong jack", to:"sol-wrong-jack"},
+  {label:"Plugged in correctly", to:"wd-swap"}
+]},
+
+// video
+"vid-1":{where:"Booth computer", q:"Does the video play with sound on the computer?", answers:[
+  {label:"Video is muted or the volume is down", to:"sol-video-vol"},
+  {label:"It plays with sound", to:"vid-2"}
+]},
+"vid-2":{q:"Is the cable from the video computer to Aux In 6 plugged in at both ends?", answers:[
+  {label:"Loose or unplugged", to:"sol-loose"},
+  {label:"Both ends are tight", to:"ns-strip", small:"Aux 6 is often muted between videos"}
+]},
+
+// stage box channels
+"sb-1":{q:"Is it only {name}, or several channels at once?", answers:[
+  {label:"Only {name}", to:"route-stagebox-one"},
+  {label:"Several, or all the drums", to:"ekit-all"}
+]},
+
+// electronic drum kit (outputs on the drum module go to stage-right inputs 10-15)
+"ekit-all":{where:"At the drums", q:"Is the electronic drum module (the box on the kit with the screen) turned on, with its volume up?", hint:"If only non-drum channels dropped out, choose \"It's on and up\".", answers:[
+  {label:"It's off or dark", to:"sol-ekit-power"},
+  {label:"Its volume was down", to:"sol-ekit-vol"},
+  {label:"It's on and up", to:"aes-1"}
+]},
+"ekit-one":{where:"At the drums", q:"Is the drum module on, and does {name} make sound in the drummer's headphones?", answers:[
+  {label:"Module is off", to:"sol-ekit-power"},
+  {label:"No sound from that pad at all", to:"sol-ekit-pad"},
+  {label:"Yes, the pad works", to:"wd-cable"}
+]},
+
+// ===== STAGE BOX LINK =====
+"aes-1":{where:"Stage-left rack", q:"On the main mixer's screen, what does the top-right box show?", hint:"Look at the lines starting with A: and B:.", answers:[
+  {label:"A: X32rck with a green light", to:"sol-stagebox-restart"},
+  {label:"A: is blank, B: shows X32rck", to:"sol-aes-port"},
+  {label:"Both are blank", to:"sol-aes-cable"}
+]},
+
+// ===== MONITORS =====
+"mon-who":{q:"Whose monitor?", picker:"mix"},
+"mon-what":{q:"What's wrong in the {mix}?", answers:[
+  {label:"Hearing nothing at all", to:"route-mon-none"},
+  {label:"Missing one person or instrument", to:"sol-send"},
+  {label:"Everything is too loud or too quiet", to:"sol-bus-level"},
+  {label:"It's squealing", to:"fb-1"}
+]},
+"mon-wedge":{where:"Stage rack", q:"Look at the Rockville wedge amp in the rack. What do you see?", answers:[
+  {label:"Power light is off", to:"sol-amp-power"},
+  {label:"Power on, but the channel knob is turned down", to:"sol-amp-knob"},
+  {label:"Power on and knobs up", to:"mon-bus"}
+]},
+"mon-iem":{where:"Ask the musician", q:"Check their in-ear pack and earbuds. What do you find?", answers:[
+  {label:"Pack is off or the battery is dead", to:"sol-iem-batt"},
+  {label:"Volume is all the way down", to:"sol-iem-vol"},
+  {label:"Earbuds or cable unplugged", to:"sol-loose"},
+  {label:"All looks fine", to:"mon-bus"}
+]},
+"mon-bus":{where:"Mixer laptop", q:"In X32-Edit, find {bus}. What do you see?", hint:"Click Bus/Mtx on the left side to show the buses.", answers:[
+  {label:"It's muted", to:"sol-bus-muted"},
+  {label:"Its fader is way down", to:"sol-bus-level"},
+  {label:"Looks normal", to:"sol-mon-cable"}
+]},
+
+// ===== FEEDBACK =====
+"fb-1":{q:"Is it squealing right now?", answers:[
+  {label:"Yes, right now", to:"sol-fb-now"},
+  {label:"No, it comes and goes", to:"fb-2"}
+]},
+"fb-2":{q:"When does it happen?", answers:[
+  {label:"When someone walks near a wedge or speaker", to:"sol-fb-position"},
+  {label:"When the pastor's mic is turned up", to:"sol-fb-preach"},
+  {label:"Only in someone's monitor", to:"sol-fb-mon"}
+]},
+
+// ===== HUM =====
+"hum-1":{q:"Where do you hear the hum or buzz?", answers:[
+  {label:"In the room speakers", to:"hum-2"},
+  {label:"Only on the livestream", to:"sol-hum-stream"},
+  {label:"Only in one monitor", to:"hum-2"}
+]},
+"hum-2":{where:"Mixer laptop", q:"Between songs, mute channels one at a time. Does muting one of them stop the hum?", answers:[
+  {label:"Yes, I found the channel", to:"hum-3"},
+  {label:"No, it's on everything", to:"sol-hum-system"}
+]},
+"hum-3":{q:"What's on that channel?", answers:[
+  {label:"Guitar, bass or keys through a DI or amp", to:"sol-ground-lift"},
+  {label:"A mic", to:"sol-bad-cable"},
+  {label:"It crackles when the cable moves", to:"sol-bad-cable"}
+]},
+
+// ===== STREAM SOUND =====
+"sa-what":{where:"Livestream", q:"What's wrong with the stream's sound?", answers:[
+  {label:"No sound at all", to:"sa-meter"},
+  {label:"Distorted or too loud", to:"sol-stream-hot"},
+  {label:"Too quiet", to:"sol-stream-quiet"},
+  {label:"Echo or doubled sound", to:"sol-desktop-audio"},
+  {label:"Lips don't match the sound", to:"sol-sync"},
+  {label:"Voice buried, or band sounds thin", to:"sol-livefeed-mix"}
+]},
+"sa-meter":{where:"Stream computer", q:"In OBS's Audio Mixer, does the Mic/Aux meter move?", answers:[
+  {label:"Yes, it moves", to:"sol-obs-mute"},
+  {label:"No, it's flat", to:"sa-x32"}
+]},
+"sa-x32":{where:"Mixer laptop", q:"In X32-Edit, find Bus 5 (Live Feed). What do you see?", answers:[
+  {label:"It's muted", to:"sol-bus5-muted"},
+  {label:"Its fader is way down", to:"sol-bus5-level"},
+  {label:"Looks normal", to:"sa-rolls"}
+]},
+"sa-rolls":{where:"Booth", q:"Check the Rolls box at the booth (blue tape on top). What do you see?", answers:[
+  {label:"Green power light is off", to:"sol-rolls-power"},
+  {label:"Output 4 knob is turned down", to:"sol-rolls-knob"},
+  {label:"Power on, knob up", to:"sa-device"}
+]},
+"sa-device":{q:"Is the UMC204HD audio box (by the stream computer) showing signal on input 1?", hint:"The stream's sound goes Rolls output 4 → UMC204HD → USB → OBS.", answers:[
+  {label:"No signal light", to:"sol-umc-in"},
+  {label:"Signal light flickers", to:"sol-umc"}
+]},
+
+// ===== STREAM PICTURE =====
+"sv-what":{where:"Livestream", q:"What's wrong?", answers:[
+  {label:"Camera picture is black or frozen", to:"sv-cam"},
+  {label:"Lyrics aren't showing", to:"sv-lyr"},
+  {label:"A slide or the desktop picture covers the camera", to:"sv-cover"},
+  {label:"Wrong camera shot", to:"sol-switch-cam"},
+  {label:"We're not live", to:"sv-live"},
+  {label:"Stream is choppy or buffering", to:"sol-bandwidth"}
+]},
+"sv-cam":{where:"Camera", q:"Is the camera on and showing a picture on its own screen?", answers:[
+  {label:"No, it's off or the battery died", to:"sol-cam-power"},
+  {label:"Yes, it shows a picture", to:"sv-atem"}
+]},
+"sv-cover":{where:"Stream computer", q:"In OBS, click the eye next to Proclaim Lyrics to hide it. What do you see?", answers:[
+  {label:"The camera appears", small:"The cover is coming from Proclaim", to:"sol-lyrics-bg"},
+  {label:"Still the same picture", to:"sv-atem"}
+]},
+"sv-atem":{where:"Booth", q:"Press that camera's button on the ATEM Mini. Does OBS show it now?", hint:"CAM 1 center stage, CAM 2 stage left, CAM 3 wide overview, CAM 4 Proclaim slides.", answers:[
+  {label:"Yes", to:"sol-switch-cam"},
+  {label:"No, OBS is black for every camera", to:"sol-obs-capture"}
+]},
+"sv-lyr":{where:"Stream computer", q:"Is Proclaim On Air?", answers:[
+  {label:"No", to:"sol-onair"},
+  {label:"Yes", to:"sv-lyr2"}
+]},
+"sv-lyr2":{q:"Do the lyrics show on the sanctuary TVs?", answers:[
+  {label:"No, not there either", to:"scr-1"},
+  {label:"Yes, just not on the stream", to:"sol-ndi"}
+]},
+"sv-live":{where:"Stream computer", q:"In OBS, does the button say Stop Streaming?", answers:[
+  {label:"No, it says Start Streaming", to:"sol-start-stream"},
+  {label:"Yes, but YouTube shows nothing", to:"sol-youtube"}
+]},
+
+// ===== SCREENS =====
+"scr-1":{where:"Sanctuary", q:"What do the TVs show?", answers:[
+  {label:"Nothing, they're off", to:"sol-tv-power"},
+  {label:"\"No signal\"", to:"scr-2"},
+  {label:"Wrong slide or frozen", to:"sol-slide"}
+]},
+"scr-2":{where:"Stream computer", q:"Is Proclaim On Air?", answers:[
+  {label:"No", to:"sol-onair"},
+  {label:"Yes", to:"sol-tv-input"}
+]},
+
+// ===== ROOM VIDEO (fellowship hall, cry room, booth Dell) =====
+"hall-1":{where:"Booth", q:"What do the fellowship hall TVs and the booth Dell show?", hint:"They all show the OBS picture, through the splitter by the Dell.", answers:[
+  {label:"Desktop wallpaper", to:"sol-hall-projector"},
+  {label:"Green or blocky picture", to:"sol-hall-green"},
+  {label:"Nothing or \"No signal\"", to:"sol-hall-signal"},
+  {label:"A mouse cursor moving around in the lyrics", to:"sol-cursor"}
+]},
+
+// ===== MIXER LAPTOP =====
+"lap-1":{where:"Mixer laptop", q:"Is the Surface connected to the mixer's Wi-Fi network?", hint:"Don't panic: the mixer keeps running and the sound keeps going even if the laptop disconnects.", answers:[
+  {label:"No, or it's on the church Wi-Fi", to:"sol-wifi"},
+  {label:"Yes", to:"lap-2"}
+]},
+"lap-2":{where:"Stage-left rack", q:"Is the main mixer's screen lit?", answers:[
+  {label:"No, it's dark", to:"sol-mixer-off"},
+  {label:"Yes", to:"lap-3"}
+]},
+"lap-3":{where:"Stage-left rack", q:"Is the Wi-Fi access point on top of the stage-left rack lit?", answers:[
+  {label:"No", to:"sol-ap-power"},
+  {label:"Yes", to:"sol-x32edit"}
+]},
+
+// ================= SOLUTIONS =================
+"sol-find-ch":{sol:"fix", cause:"Channel is on another page", steps:[
+  "In X32-Edit, click 1-32 on the left to show all input channels, or All to show everything.",
+  "{name} is on {ch}. Aux channels (Piano, Left Guitar, Video) appear after channel 32.",
+  "On the stage-left X32 Rack itself: turn the knob above SOLO/MUTE to the channel number, then PUSH it. Turning only browses; the screen's top-left shows which channel is really selected.",
+  "Then check whether its meter moves."], next:"ns-meter"},
+"sol-ch-muted":{sol:"fix", cause:"Channel muted", steps:[
+  "Click {ch}'s red Mute button to turn it off.",
+  "Ask {name} to play or talk to confirm."], next:"ns-strip"},
+"sol-fader":{sol:"fix", cause:"Fader turned down", steps:[
+  "Slowly raise {ch}'s fader while {name} plays.",
+  "Stop where it sits in the mix, usually near the other faders."], next:"ns-strip"},
+"sol-dca":{sol:"fix", cause:"Group fader muted or down", steps:[
+  "Singers All, Instruments All and Drums All each control a whole group.",
+  "Unmute that group, or bring its fader back up to where it normally sits."], next:"ns-strip"},
+"sol-mutegrp":{sol:"fix", cause:"Mute Group switched on", steps:[
+  "A lit Mute Group button (1–6, lower right in X32-Edit) silences several channels at once.",
+  "Click it to turn it off, unless it was turned on on purpose."], next:"ns-strip"},
+"sol-lr":{sol:"fix", cause:"Channel not sent to the main speakers", steps:[
+  "Select {ch} and look at Main Out at the top of X32-Edit.",
+  "The LR button should be lit. Click it if it isn't.",
+  "Also check the LR fader on the far right isn't muted or down."]},
+"sol-batt-dead":{sol:"fix", cause:"Dead battery or mic switched off", steps:[
+  "Press and hold the mic's power button until the light comes on.",
+  "If no light, put in fully charged batteries from the booth charger."], next:"wl-mute"},
+"sol-batt-low":{sol:"fix", cause:"Battery about to die", steps:[
+  "Swap in fully charged batteries from the booth charger now.",
+  "Put the old ones on the charger."], next:"wl-mute"},
+"sol-mic-muted":{sol:"fix", cause:"Mic muted at the mic", steps:[
+  "Flip the mic's mute switch to on.",
+  "Remind {name} where the switch is."], next:"wl-rx"},
+"sol-rf":{sol:"fix", cause:"Mic and receiver aren't connecting", steps:[
+  "Have {name} move closer to the stage and away from metal.",
+  "Check the mic and the receiver show the same group and channel. Don't change other mics.",
+  "During a service, hand {name} a spare mic instead of troubleshooting live."]},
+"sol-rx-cable":{sol:"fix", cause:"Loose or bad cable from receiver to mixer", steps:[
+  "Reseat the XLR cable at the receiver's output and at {jack}.",
+  "If that doesn't work, swap that cable."]},
+"sol-loose":{sol:"fix", cause:"Loose cable", steps:[
+  "Push the plug in fully. XLR plugs click; speakON plugs twist to lock.",
+  "Tape or route the cable so it doesn't get kicked."], next:"ns-meter"},
+"sol-bad-cable":{sol:"fix", cause:"Bad cable", steps:[
+  "Keep the good cable in place.",
+  "Tie a knot or put tape on the bad one and set it aside so nobody reuses it."]},
+"sol-48v":{sol:"fix", cause:"Phantom power is off", steps:[
+  "Click Mute on {ch} first: switching phantom makes a pop, and the in-ears hear it even with the fader down.",
+  "In X32-Edit, select {ch}, open Config and turn on 48V (on a pair like Ch 21/22, check both).",
+  "Wait 5 seconds, then unmute.",
+  "If it's a DI box with a battery clip (like the blue Samson for the Right Guitar), a fresh 9V battery also powers it."], next:"sol-source"},
+"sol-source":{sol:"fix", cause:"Channel input setting changed", steps:[
+  "In X32-Edit, open Routing, then Inputs.",
+  "Channels 1–16 should come from Local 1–16, and 17–32 from AES50-A 1–16.",
+  "If it was changed, set it back, or load the saved Sunday scene (Library, Scenes)."]},
+"sol-inst-vol":{sol:"fix", cause:"Instrument turned down", steps:[
+  "Turn up the instrument's volume knob or master slider.",
+  "On keyboards, check the master volume and the output jacks in use.",
+  "On the POD Go (Left Guitar), turn up the big volume knob and rock the pedal toe-down: it can work as a volume pedal, and heel-down is silent."], next:"aux-jack"},
+"sol-tuner":{sol:"fix", cause:"Tuner or mute pedal engaged", steps:[
+  "Tap the tuner or mute pedal to turn it off. On the POD Go, tap the TAP/TUNER footswitch.",
+  "The pedal's light should go out."]},
+"sol-pedal-power":{sol:"fix", cause:"Pedalboard, modeler or keyboard has no power", steps:[
+  "Check the power supply is plugged in at the wall strip and the pedalboard.",
+  "Switch it on and wait for it to boot."]},
+"sol-ekit-power":{sol:"fix", cause:"Drum module is off", steps:[
+  "Check the drum module's power cable at the module and the power strip.",
+  "Press its power button and wait for the screen to come up.",
+  "Have the drummer hit each pad and watch the drum channels' meters."], next:"aes-1"},
+"sol-ekit-vol":{sol:"fix", cause:"Drum module volume is down", steps:[
+  "Turn up the MASTER volume knob on the drum module.",
+  "Its individual outputs (kick, snare, etc.) follow that knob on most modules."], next:"aes-1"},
+"sol-ekit-pad":{sol:"fix", cause:"Pad or its trigger cable", steps:[
+  "Check the cable from that pad to the drum module, at both ends.",
+  "Hit the pad again and watch the module's screen for a response.",
+  "If the pad shows nothing on the module, it's a drum-kit problem, not the sound system."], next:"wd-cable"},
+"sol-wrong-jack":{sol:"fix", cause:"Plugged into the wrong jack", steps:[
+  "Move the cable to {jack}.",
+  "Label the jack with tape so it's easy next time."]},
+"sol-video-vol":{sol:"fix", cause:"Video muted on the computer", steps:[
+  "Unmute the video in Proclaim and raise the computer's volume.",
+  "Then unmute Aux 6 (Video) in X32-Edit."]},
+"sol-stagebox-restart":{sol:"fix", cause:"Stage box needs a restart", steps:[
+  "Turn the amps off or all the way down first.",
+  "Switch off the stage-right X32, wait 10 seconds, switch it back on.",
+  "Wait 30 seconds for it to link, then turn the amps back on."]},
+"sol-aes-port":{sol:"fix", cause:"Link cable in the wrong port", steps:[
+  "Turn the amps off or down.",
+  "On the back of the stage-left X32, move the black locking cable to the port under the A in \"B — AES50 — A\" (the right-hand one).",
+  "Push until it clicks. The screen should show A: X32rck in green.",
+  "Turn the amps back on."]},
+"sol-aes-cable":{sol:"fix", cause:"Link cable unplugged or stage box off", steps:[
+  "Check the stage-right X32 is switched on.",
+  "Check the black locking cable is clicked into AES50 A on both mixers.",
+  "Turn the amps down before reseating it."], next:"sol-stagebox-restart"},
+"sol-send":{sol:"fix", cause:"That source isn't turned up in their mix", steps:[
+  "In X32-Edit, select the missing person's channel and open Sends.",
+  "Find {bus} and raise it slowly while they listen.",
+  "Change one mix at a time, and only between songs."]},
+"sol-bus-level":{sol:"fix", cause:"Monitor mix level", steps:[
+  "In X32-Edit, click Bus/Mtx and find {bus}.",
+  "Move its fader up or down a little at a time until they're happy."]},
+"sol-bus-muted":{sol:"fix", cause:"Monitor mix muted", steps:[
+  "Click {bus}'s Mute button to turn it off."]},
+"sol-amp-power":{sol:"fix", cause:"Wedge amp switched off", steps:[
+  "Turn the Rockville amp's power switch on.",
+  "If it won't come on, check the power strip in the rack is on."]},
+"sol-amp-knob":{sol:"fix", cause:"Wedge amp turned down", steps:[
+  "Turn that channel's knob on the Rockville amp back up to where the other channel sits.",
+  "Mark the normal position with tape."]},
+"sol-iem-batt":{sol:"fix", cause:"In-ear pack off or battery dead", steps:[
+  "Switch the pack on, or put in fresh batteries."]},
+"sol-iem-vol":{sol:"fix", cause:"In-ear pack turned down", steps:[
+  "Turn the pack's volume up slowly while they listen."]},
+"sol-mon-cable":{sol:"fix", cause:"Monitor cable loose", steps:[
+  "Wedges: twist-lock the speakON cable at the amp and at the wedge.",
+  "In-ears: reseat the cable from the rack to their pack or headphone amp."]},
+"sol-fb-now":{sol:"fix", cause:"Feedback loop", steps:[
+  "Quickly pull down the fader of the mic nearest the squeal.",
+  "If you can't tell which, lower the LR fader a few notches.",
+  "Bring it back up slowly once it stops."], next:"fb-2"},
+"sol-fb-position":{sol:"fix", cause:"Mic pointed at a speaker", steps:[
+  "Keep mics pointed away from wedges and the main speakers.",
+  "Have the person step back, or turn the wedge slightly away."]},
+"sol-fb-preach":{sol:"fix", cause:"Pastor's mic too hot near the speakers", steps:[
+  "Lower Ch 3 (Preach) a little.",
+  "Keep the mic about two fingers from the mouth so it needs less volume."]},
+"sol-fb-mon":{sol:"fix", cause:"Monitor mix too loud", steps:[
+  "Lower that mic's send in the {mix} (Sends tab).",
+  "Or lower the whole monitor bus a little."]},
+"sol-hum-stream":{sol:"fix", cause:"Hum on the booth audio cable", steps:[
+  "Reseat the cable from Rolls output 4 to UMC204HD input 1.",
+  "Check the UMC input is set to LINE and 48V is off."]},
+"sol-hum-system":{sol:"fix", cause:"Power or lighting interference", steps:[
+  "Note when it started: lights changed? something plugged in?",
+  "Turn off whatever was just added and see if it stops.",
+  "Don't move power cables during a service."]},
+"sol-ground-lift":{sol:"fix", cause:"Ground loop on the instrument", steps:[
+  "Flip the ground lift switch on that DI box.",
+  "Keep instrument cables away from power cords."]},
+"sol-stream-hot":{sol:"fix", cause:"Stream audio too hot", steps:[
+  "Watch OBS's Mic/Aux meter: loud parts should land in the yellow, not the red.",
+  "Turn down the UMC204HD input 1 gain knob a little."]},
+"sol-stream-quiet":{sol:"fix", cause:"Stream audio too low", steps:[
+  "Raise Bus 5 (Live Feed) on the X32 a little.",
+  "Aim for loud parts to reach the yellow on OBS's Mic/Aux meter."]},
+"sol-desktop-audio":{sol:"fix", cause:"Computer sound added twice", steps:[
+  "In OBS's Audio Mixer, mute Desktop Audio (click its speaker icon)."]},
+"sol-sync":{sol:"fix", cause:"Audio and video out of step", steps:[
+  "In OBS, click the gear in the Audio Mixer and open Advanced Audio Properties.",
+  "Change Stream Audio's Sync Offset in small steps (usually +100 to +200 ms). Clap on camera to check."]},
+"sol-livefeed-mix":{sol:"fix", cause:"Stream mix needs balancing", steps:[
+  "The stream uses its own mix: Bus 5 (Live Feed).",
+  "Raise vocal and Preach sends to Bus 5. Raise drum sends too: online listeners don't hear the kit in the room."]},
+"sol-obs-mute":{sol:"fix", cause:"Muted or turned down in OBS", steps:[
+  "In OBS's Audio Mixer, make sure Mic/Aux isn't muted (red speaker) and its slider is up.",
+  "Check on a phone. YouTube runs 10 to 30 seconds behind."]},
+"sol-bus5-muted":{sol:"fix", cause:"Live Feed bus muted", steps:[
+  "In X32-Edit, unmute Bus 5 (Live Feed).",
+  "This also feeds the fellowship hall and cry room."]},
+"sol-bus5-level":{sol:"fix", cause:"Live Feed bus turned down", steps:[
+  "Raise Bus 5 (Live Feed) until OBS's Mic/Aux meter moves."]},
+"sol-rolls-power":{sol:"fix", cause:"Rolls splitter has no power", steps:[
+  "Check its power adapter is plugged into the back and into the power strip."]},
+"sol-rolls-knob":{sol:"fix", cause:"Rolls output turned down", steps:[
+  "Turn Rolls output 4 up to about halfway.",
+  "Check its A-B switch is on A."]},
+"sol-atem-mic2":{sol:"fix", cause:"ATEM Mic 2 switched off", steps:[
+  "Open ATEM Software Control and click Audio at the bottom.",
+  "Set Mic 2 to On and bring its fader up."]},
+"sol-umc":{sol:"fix", cause:"OBS isn't using the UMC204HD", steps:[
+  "Check the UMC204HD's USB cable is plugged in at both ends.",
+  "In OBS, select the Live scene, double-click Stream Audio and pick the UMC204HD as the device.",
+  "In Advanced Audio Properties, make sure Stream Audio has Mono checked, or the stream plays in one ear only."]},
+"sol-umc-in":{sol:"fix", cause:"No signal reaching the UMC204HD", steps:[
+  "Check the cable from Rolls output 4 is plugged into UMC input 1 on the front.",
+  "Input 1 should be set to LINE, and the 48V switch on the back to OFF.",
+  "Turn up the UMC's input 1 gain knob a little, and check Rolls output 4 is about halfway and set to A."]},
+"sol-switch-cam":{sol:"fix", cause:"Different camera selected", steps:[
+  "Press the button for the shot you want on the ATEM Mini: 1 center stage, 2 stage left, 3 wide overview.",
+  "Never press 4: nothing is connected there.",
+  "Make sure OBS is on the camera scene (Live)."]},
+"sol-cam-power":{sol:"fix", cause:"Camera off or battery dead", steps:[
+  "Turn the camera on, or plug in its power adapter.",
+  "Turn off the camera's auto power-off so it stays on."]},
+"sol-obs-capture":{sol:"fix", cause:"OBS lost the ATEM's video", steps:[
+  "In OBS, right-click Video Capture and pick Properties.",
+  "Device should be Blackmagic Design, and Resolution/FPS Type should be Device Default. Click Deactivate, then Activate.",
+  "In Proclaim, Settings, Video Input must be off: Proclaim can hold the ATEM's video and leave OBS black.",
+  "If still black, close and reopen OBS (switch to a holding scene first if you're live)."]},
+"sol-onair":{sol:"fix", cause:"Proclaim isn't On Air", steps:[
+  "Click On Air in Proclaim.",
+  "Click the current slide so it shows."]},
+"sol-ndi":{sol:"fix", cause:"Lyrics overlay hidden in OBS", steps:[
+  "In OBS, make sure the Proclaim Lyrics source has its eye icon on.",
+  "It must sit above Video Capture in the Sources list.",
+  "Double-click Proclaim Lyrics: Source name should be your Proclaim NDI source (Proclaim - Livestream NDI).",
+  "Check the song's Internet output tab in Proclaim has lyrics on it."]},
+"sol-lyrics-bg":{sol:"fix", cause:"Proclaim's livestream slide has a background", steps:[
+  "Make sure Proclaim is On Air. When it isn't, its outputs can show the Windows desktop picture.",
+  "Click the song, open its Internet output tab, then Background, Remove background. Behind the words should turn to a gray-and-white checkerboard.",
+  "Turn the Proclaim Lyrics eye back on in OBS."]},
+"sol-start-stream":{sol:"fix", cause:"Stream not started", steps:[
+  "Switch OBS to Pre-service, then click Start Streaming.",
+  "Recording starts by itself."]},
+"sol-youtube":{sol:"fix", cause:"YouTube isn't receiving the stream", steps:[
+  "In YouTube Studio, check the stream health. Wait 30 seconds after starting.",
+  "Check the computer's internet. If it dropped, OBS reconnects on its own."]},
+"sol-bandwidth":{sol:"fix", cause:"Internet too slow", steps:[
+  "Close web browsers and downloads on the stream computer.",
+  "Ask people not to stream video on the church Wi-Fi during service."]},
+"sol-tv-power":{sol:"fix", cause:"TVs switched off", steps:[
+  "Turn the TVs on with their remote."]},
+"sol-tv-input":{sol:"fix", cause:"TV on the wrong input", steps:[
+  "Use the TV remote's Input or Source button to pick the HDMI input Proclaim uses."]},
+"sol-slide":{sol:"fix", cause:"Proclaim on the wrong slide", steps:[
+  "In Proclaim, click the correct slide.",
+  "If it's frozen, click another slide and back."]},
+"sol-hall-projector":{sol:"fix", cause:"OBS projector isn't open", steps:[
+  "Make sure OBS is open.",
+  "Right-click the Program picture in OBS, choose Open Program Projector, and pick the display that is Windows display 3.",
+  "If the wrong screen goes fullscreen, click it and press Esc, then try the next one."]},
+"sol-hall-green":{sol:"fix", cause:"Video signal format problem", steps:[
+  "If someone pressed 4 on the ATEM, press 1, 2 or 3 instead.",
+  "On the stream computer: AMD Software, Display, display 3, Pixel Format RGB 4:4:4 Full RGB.",
+  "Reseat the HDMI cables on the splitter by the Dell."]},
+"sol-hall-signal":{sol:"fix", cause:"Splitter lost the signal", steps:[
+  "Unplug the splitter's small power cord for 10 seconds, then plug it back in.",
+  "On the stream computer: Settings, System, Display, Detect, and make sure display 3 is set to Extend.",
+  "Then reopen the OBS Program Projector on display 3."]},
+"sol-cursor":{sol:"fix", cause:"Proclaim glitch", steps:[
+  "In Proclaim, turn On Air off, then back on.",
+  "Click the current slide again."]},
+"sol-wifi":{sol:"fix", cause:"Laptop on the wrong Wi-Fi", steps:[
+  "Click the Wi-Fi icon on the Surface and join the mixer's network.",
+  "Reopen X32-Edit."]},
+"sol-mixer-off":{sol:"fix", cause:"Main mixer is off", steps:[
+  "Turn the amps off or down first.",
+  "Switch on the stage-left X32. Wait for it to boot, then turn the amps back on."]},
+"sol-ap-power":{sol:"fix", cause:"Mixer Wi-Fi access point has no power", steps:[
+  "Check its power cable on top of the stage-left rack.",
+  "Wait a minute for it to start, then reconnect the Surface."]},
+"sol-x32edit":{sol:"fix", cause:"X32-Edit needs to reconnect", steps:[
+  "In X32-Edit, open Setup and connect to 192.168.1.2 (X32RACK-08-9B-CB).",
+  "Pick Mixer to PC only if you're unsure; it won't change any sound."]}
+};
+
+// ---------- ENGINE ----------
+const app = document.getElementById("app");
+const trailEl = document.getElementById("trail");
+const navEl = document.getElementById("nav");
+let state = {id:"start", ctx:{}, history:[]};
+
+function fill(s){ return String(s).replace(/\{(\w+)\}/g,(m,k)=> state.ctx[k] ?? m); }
+function el(tag, attrs={}, kids=[]){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){ if(k==="text") e.textContent=v; else if(k.startsWith("on")) e.addEventListener(k.slice(2),v); else e.setAttribute(k,v); }
+  for(const c of [].concat(kids)) if(c) e.append(c);
+  return e;
+}
+function resolve(to){
+  if(to==="route-physical"){
+    const k=state.ctx.kind;
+    return k==="vocal"?"ns-wireless":k==="inst"?"inst-1":k==="aux"?"aux-1":k==="video"?"vid-1":k==="stagebox"?"sb-1":"wd-cable";
+  }
+  if(to==="route-stagebox-one") return state.ctx.sub==="drum"?"ekit-one":"inst-1";
+  if(to==="route-mon-none") return state.ctx.type==="wedge"?"mon-wedge":"mon-iem";
+  return to;
+}
+function go(to, answerLabel){
+  state.history.push({id:state.id, ctx:{...state.ctx}, answer:answerLabel});
+  state.id=resolve(to);
+  render(); window.scrollTo({top:0});
+}
+function back(){ const h=state.history.pop(); if(!h) return; state.id=h.id; state.ctx=h.ctx; render(); }
+function restart(){ state={id:"start",ctx:{},history:[]}; try{history.replaceState(null,"",location.pathname)}catch(e){} render(); }
+
+function render(){
+  const node=N[state.id];
+  app.replaceChildren();
+  navEl.replaceChildren();
+  if(state.history.length){
+    navEl.append(el("button",{class:"ghost",onclick:back,text:"Back"}), el("button",{class:"ghost",onclick:restart,text:"Start over"}));
+  }
+  trailEl.replaceChildren(...state.history.filter(h=>h.answer).map(h=>el("li",{text:h.answer})));
+  if(state.id==="help") return renderHelp();
+  if(node.sol) return renderSolution(node);
+  const card=el("section",{class:"card"});
+  if(node.where) card.append(el("span",{class:"where",text:node.where}));
+  card.append(el("h2",{class:"q",text:fill(node.q)}));
+  if(node.hint) card.append(el("p",{class:"hint",text:fill(node.hint)}));
+  if(node.picker==="source") card.append(sourcePicker());
+  else if(node.picker==="mix") card.append(mixPicker());
+  else {
+    const box=el("div",{class:"answers"+(node.grid?" grid":"")});
+    node.answers.forEach(a=>{
+      const b=el("button",{class:"ans",onclick:()=>go(a.to, fill(a.label))},[el("b",{text:fill(a.label)}), a.small?el("small",{text:fill(a.small)}):null]);
+      box.append(b);
+    });
+    card.append(box);
+  }
+  app.append(card);
+  if(state.id==="start"){
+    app.append(el("section",{class:"card"},[
+      el("h2",{class:"q",text:"Before you change anything"}),
+      el("ul",{class:"rules"},[
+        el("li",{text:"Change things between songs, one at a time."}),
+        el("li",{text:"Turn the amps off or down before restarting a mixer."}),
+        el("li",{text:"Don't change wireless channels during a service. Hand over a spare mic instead."}),
+        el("li",{text:"If the mixer laptop disconnects, the sound keeps going."})
+      ])
+    ]));
+  }
+}
+function sourcePicker(){
+  const wrap=el("div",{class:"answers"});
+  const groups=[...new Set(SOURCES.map(s=>s.group))];
+  groups.forEach(g=>{
+    wrap.append(el("div",{class:"group-label",text:g}));
+    SOURCES.filter(s=>s.group===g).forEach(s=>{
+      wrap.append(el("button",{class:"ans",onclick:()=>{state.ctx={...s}; go("ns-meter", s.name);}},[el("b",{text:s.name}), el("small",{text:s.ch})]));
+    });
+  });
+  return wrap;
+}
+function mixPicker(){
+  const wrap=el("div",{class:"answers"});
+  MIXES.forEach(m=>{
+    wrap.append(el("button",{class:"ans",onclick:()=>{state.ctx={...state.ctx, mix:m.name, bus:m.bus, type:m.type}; go("mon-what", m.name);}},[el("b",{text:m.name}), el("small",{text:m.bus+" · "+(m.type==="wedge"?"floor wedge":"in-ears")})]));
+  });
+  return wrap;
+}
+function renderSolution(node){
+  const card=el("section",{class:"card sol fix"});
+  card.append(el("div",{class:"verdict"},[el("span",{class:"lab",text:"Likely cause"}), el("h2",{class:"q",text:fill(node.cause)})]));
+  card.append(el("ol",{class:"steps"}, node.steps.map(s=>el("li",{text:fill(s)}))));
+  card.append(el("div",{class:"row"},[
+    el("button",{class:"btn ok",onclick:restart,text:"Fixed it"}),
+    el("button",{class:"btn no",onclick:()=>go(node.next||"help","Still not working"),text:"Still not working"})
+  ]));
+  app.append(card);
+}
+function summaryText(){
+  return state.history.filter(h=>h.answer).map(h=>"- "+h.answer).join("\n");
+}
+function renderHelp(){
+  const card=el("section",{class:"card sol help"});
+  card.append(el("div",{class:"verdict"},[el("span",{class:"lab",text:"Time to get help"}), el("h2",{class:"q",text:"Find "+HELP_WHO})]));
+  card.append(el("p",{class:"hint",text:"Show them what you've already checked:"}));
+  card.append(el("ul",{class:"tried"}, state.history.filter(h=>h.answer).map(h=>el("li",{text:h.answer}))));
+  const copy=el("button",{class:"btn no",text:"Copy this list"});
+  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText("Stage Help, what we checked:\n"+summaryText()); copy.textContent="Copied";}catch(e){copy.textContent="Copy not available here";}});
+  card.append(el("div",{class:"row"},[copy, el("button",{class:"btn ok",onclick:restart,text:"Start over"})]));
+  card.append(el("p",{class:"note",text:"During a service, a quick workaround beats a fix: hand over a spare mic, or switch the stream to a holding scene."}));
+  app.append(card);
+}
+
+// reference tables
+document.getElementById("ref-sources").append(...SOURCES.map(s=>el("tr",{},[el("td",{text:s.name}),el("td",{class:"n",text:s.ch}),el("td",{},[s.jack, s.unsure?el("span",{class:"q-mark",text:" ?"}):null])])));
+document.getElementById("ref-mixes").append(...MIXES.map(m=>el("tr",{},[el("td",{text:m.name}),el("td",{class:"n",text:m.bus}),el("td",{text:m.type==="wedge"?"Floor wedge":"In-ears"})])));
+
+render();
+</script>
+</body>
+</html>

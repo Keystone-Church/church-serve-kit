@@ -1,0 +1,72 @@
+{
+  "_readme": "Your church's settings for every app in this kit. Change them (or ask Claude to), then run:  node setup/apply.mjs",
+
+  "church": {
+    "name": "Your Church",
+    "short": "Your Church",
+    "website": ""
+  },
+
+  "app": {
+    "name": "Serve",
+    "description": "Sunday serving schedules for every team, plus chord charts, setlists and a music stand for worship."
+  },
+
+  "colors": {
+    "accent": "#3a8fd6",
+    "dark": "#1c2a39"
+  },
+
+  "logo": "",
+
+  "musicFolder": "Worship Music",
+
+  "areas": [
+    { "id": "welcome", "name": "Front of house", "positions": [
+      { "id": "greeter", "name": "Greeter", "count": 1, "time": "before" },
+      { "id": "announcements", "name": "Announcements", "count": 1, "time": "brief" },
+      { "id": "offering", "name": "Offering", "count": 1, "time": "brief" } ] },
+    { "id": "production", "name": "Production", "positions": [
+      { "id": "audio", "name": "Audio board", "count": 1, "time": "during" },
+      { "id": "computer", "name": "Slides computer", "count": 1, "time": "during" } ] },
+    { "id": "safety", "name": "Safety", "positions": [
+      { "id": "security", "name": "Security", "count": 1, "time": "during" } ] },
+    { "id": "kids", "name": "Kids", "kids": true, "positions": [
+      { "id": "kids-teacher", "name": "Teacher", "count": 2, "time": "during" } ] },
+    { "id": "cleaning", "name": "Cleaning team", "positions": [
+      { "id": "cleaning", "name": "Cleaning", "count": 1, "time": "after" } ] }
+  ],
+
+  "kids": {
+    "enabled": true,
+    "program": "Kids",
+    "rooms": [
+      { "id": "kids", "name": "Kids", "short": "Kids" }
+    ],
+    "printer": {
+      "address": "tcp://192.168.1.50",
+      "model": "QL-810W",
+      "label": "62"
+    }
+  },
+
+  "reminders": {
+    "worshipFromName": "Worship Team",
+    "serveFromName": "Serve"
+  },
+
+  "receipts": {
+    "accountingSoftware": "your accounting software",
+    "funds": ["General Fund", "Building Fund", "Missions Fund"]
+  },
+
+  "firebase": {
+    "apiKey": "",
+    "authDomain": "",
+    "projectId": "",
+    "storageBucket": "",
+    "messagingSenderId": "",
+    "appId": ""
+  },
+  "googleClientId": ""
+}

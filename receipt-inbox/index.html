@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt Inbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ee; --card:#fffdf9; --ink:#1f1d1a; --muted:#6e675d; --line:#e4ddd2;
+  --accent:#2f5d50; --accent-2:#e6efe9; --warn:#9a5b13; --warn-bg:#fbf1e2; --bad:#a23a2a; --bad-bg:#fbe9e5;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#191816; --card:#22211e; --ink:#efebe4; --muted:#a59d90; --line:#36332e;
+    --accent:#7fb8a5; --accent-2:#26332e; --warn:#e0b070; --warn-bg:#33291b; --bad:#ec8c7b; --bad-bg:#3a2320; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:28px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:28px 0 10px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.capture{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font:inherit;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme: dark){.btn.primary{color:#10201b}}
+.btn.big{padding:14px 20px;font-size:16px;border-radius:12px}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.file-btn{position:relative;overflow:hidden}
+.file-btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px;z-index:2;-webkit-appearance:none;appearance:none}
+.hint{color:var(--muted);font-size:13px}
+.status{font-size:13px;padding:8px 12px;border-radius:10px;margin-top:10px}
+.status.warn{background:var(--warn-bg);color:var(--warn)}
+.status.bad{background:var(--bad-bg);color:var(--bad)}
+.status.ok{background:var(--accent-2);color:var(--accent)}
+.hidden{display:none!important}
+
+/* review cards */
+.queue{display:grid;gap:12px;margin-top:12px}
+.rc{display:grid;grid-template-columns:120px 1fr;gap:14px}
+@media (max-width:560px){.rc{grid-template-columns:1fr}.rc .shot{max-height:180px}}
+.shot{width:100%;max-height:260px;object-fit:contain;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+input[type=text],input[type=date],input[type=search],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.amount-in{font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.items{font-size:13px;color:var(--muted);margin:2px 0 0;padding-left:18px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ledger */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;font:inherit;font-size:14px;padding:8px 12px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--accent-2);color:var(--accent);font-weight:600}
+.toolbar input[type=search]{flex:1;min-width:160px;background:var(--card)}
+.summary{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin-bottom:12px;color:var(--muted)}
+.summary b{color:var(--ink);font-weight:600}
+.ledger{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:grid;grid-template-columns:34px 46px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.done .main,.row.done .amt{opacity:.55}
+.row.done .vendor{text-decoration:line-through;text-decoration-color:var(--muted)}
+.chk{display:flex;align-items:center;justify-content:center}
+.chk input{width:22px;height:22px;accent-color:var(--accent);cursor:pointer}
+.thumb{width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--bg);border:1px solid var(--line)}
+.vendor{font-weight:600}
+.meta{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.chip.warn{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.amt{font-weight:600;font-variant-numeric:tabular-nums;font-size:16px}
+.rowacts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.link{background:none;border:0;padding:2px 4px;font:inherit;font-size:13px;color:var(--accent);cursor:pointer;text-decoration:none}
+.link.danger{color:var(--bad)}
+.editor{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:12px;margin-top:4px}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+@media (max-width:560px){
+  .row{grid-template-columns:30px 1fr auto}
+  .row .thumb{display:none}
+}
+details.settings summary{cursor:pointer;font-weight:600;list-style:none}
+details.settings summary::-webkit-details-marker{display:none}
+details.settings summary::before{content:"▸ ";color:var(--muted)}
+details.settings[open] summary::before{content:"▾ "}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+@media (max-width:640px){.grid3{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.confirm{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Receipt Inbox</h1>
+      <div class="sub"><!-- @church -->Your Church<!-- /@church --> · snap it, file it, check it off in <!-- @accounting -->your accounting software<!-- /@accounting --></div>
+    </div>
+    <a id="folderLink" class="btn sm hidden" target="_blank" rel="noopener">Open Drive folder ↗</a>
+  </header>
+
+  <section class="card">
+    <div class="capture">
+      <div class="btn primary big file-btn" id="snapBtn">📷 Take photo
+        <input id="camIn" type="file" accept="image/*" capture="environment" aria-label="Take photo">
+      </div>
+      <div class="btn big file-btn" id="pickBtn">🖼️ Choose photo or screenshot
+        <input id="pickIn" type="file" accept="image/*" multiple aria-label="Choose photo or screenshot">
+      </div>
+    </div>
+    <div class="hint" style="margin-top:10px">Paper receipts or Amazon order screenshots. You can pick several at once. Claude reads each one, you check it, then it's saved to Drive and added below.</div>
+    <div id="capStatus" class="status hidden"></div>
+    <div id="queue" class="queue"></div>
+  </section>
+
+  <h2>To enter in <!-- @accounting -->your accounting software<!-- /@accounting --></h2>
+  <div class="toolbar">
+    <div class="seg" id="seg">
+      <button data-f="todo" class="on">Needs entering</button>
+      <button data-f="done">Entered</button>
+      <button data-f="all">All</button>
+    </div>
+    <input type="search" id="search" placeholder="Search vendor, memo, category…">
+    <button class="btn sm" id="csvBtn">Export CSV</button>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div id="ledgerStatus" class="status hidden"></div>
+  <div class="ledger" id="ledger"><div class="empty">Loading…</div></div>
+
+  <h2>Settings</h2>
+  <details class="settings card" id="settingsBox">
+    <summary>Drive folder, categories &amp; funds</summary>
+    <div style="margin-top:12px">
+      <label class="f">Google Drive folder name
+        <input type="text" id="setFolder">
+      </label>
+      <div class="hint" id="folderInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="grid3">
+      <label class="f">Expense accounts / categories (one per line)<textarea id="setCats"></textarea></label>
+      <label class="f">Funds (one per line)<textarea id="setFunds"></textarea></label>
+      <label class="f">Paid with (one per line)<textarea id="setPaid"></textarea></label>
+    </div>
+    <div class="hint" style="margin-top:8px">Tip: match these to the account and fund names in <!-- @accounting -->your accounting software<!-- /@accounting --> so entering is copy‑and‑go.</div>
+    <div class="actions"><button class="btn primary" id="saveSettings">Save settings</button><span id="setMsg" class="hint"></span></div>
+  </details>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const DRIVE = "Google Drive";
+/* @church-start */ const CHURCH_NAME = "Your Church", ACCOUNTING = "your accounting software", START_FUNDS = ["General Fund","Building Fund","Missions Fund"]; /* @church-end */
+const DEFAULTS = {
+  folderName: "Church Receipts", folderId: "", folderUrl: "",
+  categories: ["Office Supplies","Building Maintenance & Repairs","Janitorial & Cleaning Supplies","Utilities","Kids Ministry","Youth Ministry","Worship & Production (A/V)","Hospitality & Food","Outreach & Events","Missions","Safety & Security","Postage & Shipping","Equipment & Furniture","Software & Subscriptions","Benevolence","Other"],
+  funds: START_FUNDS,
+  paidWith: ["Church debit card","Church credit card","Check","Cash","Personal — reimburse"]
+};
+const S = { db:null, mcp:null, sample:null, downloads:null, imagesOK:false, fileArgs:false,
+  settings: {...DEFAULTS}, receipts: [], loaded:false, filter:"todo", search:"", queue:[], openEdit:null, pendingDelete:null };
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, attrs, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (v==null || v===false) continue;
+    if (k==="class") el.className = v;
+    else if (k==="text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k==="value") el.value = v;
+    else if (k==="checked") el.checked = !!v;
+    else el.setAttribute(k, v===true ? "" : v);
+  }
+  for (const c of kids.flat()){ if (c==null || c===false) continue; el.append(c instanceof Node ? c : String(c)); }
+  return el;
+}
+const money = n => (Number.isFinite(+n) && n!=="" && n!=null) ? "$" + (+n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "—";
+const num = v => { if (v==null || v==="") return null; const n = Number(String(v).replace(/[^0-9.\-]/g,"")); return Number.isFinite(n) ? Math.round(n*100)/100 : null; };
+const str = (v, max=300) => (v==null ? "" : String(v)).slice(0,max).trim();
+const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const prettyDate = d => { if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")) return d||"No date"; const [y,m,dd]=d.split("-").map(Number); return new Date(y,m-1,dd).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); };
+const safeUrl = u => (typeof u==="string" && u.startsWith("https://")) ? u : "";
+const safeThumb = u => (typeof u==="string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) ? u : "";
+let toastT; function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
+function setStatus(el, kind, msg){ el.className = "status " + kind; el.textContent = msg; el.classList.toggle("hidden", !msg); }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+
+function driveErr(e){
+  const c = e && e.code;
+  if (c==="needs_reauth") return "Google Drive needs reconnecting: claude.ai → Settings → Connectors → Google Drive.";
+  if (c==="server_not_connected" || c==="server_not_found") return "Google Drive isn't connected for you. Add it in claude.ai → Settings → Connectors.";
+  if (c==="selection_required") return "You have more than one Google Drive connector — choose one when Claude asks, then try again.";
+  if (c==="not_in_manifest") return "Google Drive access is turned off for this page.";
+  if (c==="approval_required") return "Saving to Drive needs your OK — tap Save again and choose Allow.";
+  if (c==="blocked_by_policy") return "Your organization's settings block Google Drive here.";
+  if (c==="server_unavailable" || c==="upstream_error") return "Google Drive didn't answer. Check the Drive folder before trying again — it may have saved.";
+  if (c==="tool_error") return "Google Drive said: " + str(e.message, 200);
+  if (c==="not_granted" || c==="capability_disabled" || c==="capability_removed") return "Google Drive isn't available in this view. Open this page in the Claude app or claude.ai.";
+  return "Couldn't reach Google Drive" + (e && e.message ? ": " + str(e.message,160) : ".");
+}
+function readErr(e){
+  const c = e && e.code;
+  if (c==="not_granted" || c==="sampling_disabled" || c==="not_declared" || c==="capability_disabled" || c==="images_unavailable") return "Automatic reading isn't available here — fill in the details below.";
+  if (c==="rate_limited") return "Claude is busy or you've hit a usage limit — fill it in by hand or try again later.";
+  if (c==="image_rejected") return "That image couldn't be read. Try a clearer photo.";
+  if (c==="refused" || c==="empty_completion" || c==="invalid_json") return "Couldn't make sense of this image. Fill it in by hand, or try again.";
+  if (c==="session_expired") return "Please sign in to Claude again.";
+  return "Reading failed. Try again, or fill it in by hand.";
+}
+
+/* ---------- images ---------- */
+async function loadImg(file){
+  const url = URL.createObjectURL(file);
+  const img = new Image(); img.src = url;
+  try { await img.decode(); } finally { setTimeout(()=>URL.revokeObjectURL(url), 1000); }
+  return img;
+}
+function toCanvas(img, max){
+  const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth*s)); c.height = Math.max(1, Math.round(img.naturalHeight*s));
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+const toBlob = (c,q) => new Promise((res,rej)=>c.toBlob(b=> b?res(b):rej(new Error("encode failed")), "image/jpeg", q));
+const toB64 = blob => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(",")[1]); r.onerror=rej; r.readAsDataURL(blob); });
+
+/* ---------- Drive ---------- */
+function findFiles(p){
+  if (typeof p === "string") { try { p = JSON.parse(p); } catch { return []; } }
+  if (Array.isArray(p)) return p;
+  if (p && typeof p==="object") for (const k of ["files","items","results","data"]) if (Array.isArray(p[k])) return p[k];
+  return [];
+}
+function asObj(p){ if (typeof p==="string"){ try{ return JSON.parse(p);}catch{ return {}; } } return (p && typeof p==="object") ? p : {}; }
+
+async function ensureFolder(){
+  if (S.settings.folderId) return S.settings.folderId;
+  const name = S.settings.folderName || DEFAULTS.folderName;
+  const q = "title = '" + name.replace(/\\/g,"\\\\").replace(/'/g,"\\'") + "' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+  const r = await S.mcp.callTool(DRIVE, "search_files", {query:q, excludeContentSnippets:true}, {cache:false});
+  let f = findFiles(r.payload).find(x => x && x.id);
+  if (!f){
+    const c = await S.mcp.callTool(DRIVE, "create_file", {title:name, contentMimeType:"application/vnd.google-apps.folder"});
+    f = asObj(c.payload);
+  }
+  if (!f || !f.id) throw {code:"tool_error", message:"Couldn't find or create the folder."};
+  const url = safeUrl(f.viewUrl) || ("https://drive.google.com/drive/folders/" + encodeURIComponent(f.id));
+  await saveSettings({folderId:f.id, folderUrl:url, folderName:name});
+  return f.id;
+}
+
+async function uploadPhoto(item, title){
+  const folderId = await ensureFolder();
+  const input = {title, contentMimeType:"image/jpeg", disableConversionToGoogleType:true, parentId:folderId};
+  // Send the photo inline (the staged-file route only accepts Office documents, not images).
+  let b = item.blob;
+  if (b.size > 650000) b = await toBlob(toCanvas(item.img, 1500), .75);
+  if (b.size > 650000) b = await toBlob(toCanvas(item.img, 1200), .68);
+  if (b.size > 650000) b = await toBlob(toCanvas(item.img, 1000), .6);
+  input.base64Content = await toB64(b);
+  const r = await S.mcp.callTool(DRIVE, "create_file", input);
+  const p = asObj(r.payload);
+  if (!p.id) throw {code:"tool_error", message:"Drive didn't return a file id."};
+  return { driveId: p.id, driveUrl: safeUrl(p.viewUrl) || safeUrl(p.webViewLink) || ("https://drive.google.com/file/d/" + encodeURIComponent(p.id) + "/view"), driveName: title };
+}
+function fileTitle(d){
+  const clean = s => str(s,60).replace(/[\\/:*?"<>|#]+/g," ").replace(/\s+/g," ").trim();
+  return [d.date || "undated", clean(d.vendor) || "Receipt", d.total!=null ? money(d.total) : ""].filter(Boolean).join(" – ") + ".jpg";
+}
+
+/* ---------- reading receipts ---------- */
+function buildPrompt(){
+  return `You are reading a purchase receipt for a church's bookkeeping (${CHURCH_NAME}). The image is either a photo of a paper receipt or a screenshot of an online order (often Amazon). Today's date is ${today()}.
+
+Reply with ONLY a JSON object, no other text:
+{"vendor": string, "date": "YYYY-MM-DD" or "", "total": number or null, "subtotal": number or null, "tax": number or null, "paid_with": string, "reference": string, "items": [{"description": string, "amount": number or null}], "category": string, "memo": string, "notes": string}
+
+Rules:
+- total = the final amount actually charged (Grand Total / Order Total / Amount Paid / Total), after tax and discounts.
+- Amazon: vendor "Amazon", date = order placed date, reference = the order number. If several orders are visible, use the most prominent one and say so in notes.
+- vendor: the store or business name in plain words (e.g. "Walmart", "Home Depot").
+- If the year isn't shown, use the most recent such date not after today.
+- paid_with: card brand and last 4 digits if shown (e.g. "Visa ending 1234"), "Cash", "Check", or "".
+- reference: receipt, transaction, invoice or order number if shown, else "".
+- items: up to 15 line items with short plain descriptions.
+- category: copy exactly one of these: ${S.settings.categories.join(" | ")}.
+- memo: one short line (under 70 characters) saying what was bought, suitable as a bookkeeping memo, e.g. "Paper towels and trash bags for building".
+- notes: one short sentence (under 120 characters) about anything uncertain that affects the bookkeeping (blurry, cut off, total unclear, item not shown), else "". Don't comment on names or addresses.
+- Never guess numbers you cannot read; use null.`;
+}
+function normalize(x){
+  x = x && typeof x==="object" ? x : {};
+  const cats = S.settings.categories;
+  let cat = str(x.category,80);
+  if (!cats.includes(cat)) cat = cats.find(c => c.toLowerCase()===cat.toLowerCase()) || (cats.includes("Other") ? "Other" : cats[0] || "");
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(x.date||"") ? x.date : "";
+  const items = Array.isArray(x.items) ? x.items.slice(0,15).map(i=>({d:str(i&&i.description,90), a:num(i&&i.amount)})).filter(i=>i.d) : [];
+  return { vendor:str(x.vendor,80), date, total:num(x.total), tax:num(x.tax), paidWith:str(x.paid_with,60),
+    reference:str(x.reference,60), items, category:cat, memo:str(x.memo,120), notes:str(x.notes,240) };
+}
+async function readReceipt(item){
+  item.status = "reading"; item.msg = ""; renderCard(item);
+  try {
+    if (!S.sample || !S.imagesOK) throw {code:"images_unavailable"};
+    const out = await S.sample.json(buildPrompt(), {images:[item.blob], modelTier:"default"});
+    const n = normalize(out);
+    const keepFund = item.data.fund, keepPaid = item.data.paidWith;
+    item.data = {...item.data, ...n, fund: keepFund, paidWith: n.paidWith ? (matchPaid(n.paidWith) || n.paidWith) : keepPaid};
+    item.status = "ready";
+  } catch (e){
+    item.status = "ready"; item.msg = readErr(e); item.msgKind = "warn";
+    item.canRetry = !["not_granted","sampling_disabled","not_declared","capability_disabled","images_unavailable"].includes(e && e.code);
+  }
+  renderCard(item);
+}
+function matchPaid(p){
+  // keep the card detail but if it's obviously cash/check map to the list name
+  const l = p.toLowerCase();
+  return S.settings.paidWith.find(x => x.toLowerCase()===l) || (l==="cash" ? S.settings.paidWith.find(x=>/cash/i.test(x)) : l==="check" ? S.settings.paidWith.find(x=>/check/i.test(x)) : null) || p;
+}
+
+/* ---------- queue ---------- */
+let reading = Promise.resolve();
+async function addFiles(files){
+  for (const file of files){
+    if (!file || !/^image\//.test(file.type || "image/")) { toast("Skipped a file that isn't an image"); continue; }
+    const item = { id:uid(), status:"prep", data:{ vendor:"", date:"", total:null, tax:null, category:"", fund:S.settings.funds[0]||"", paidWith:"", memo:"", reference:"", items:[], notes:"" } };
+    item.el = h("div",{class:"card"}); $("#queue").prepend(item.el); S.queue.push(item); renderCard(item);
+    try {
+      item.img = await loadImg(file);
+      item.blob = await toBlob(toCanvas(item.img, 1800), .82);
+      item.thumb = toCanvas(item.img, 160).toDataURL("image/jpeg", .6);
+      item.preview = URL.createObjectURL(item.blob);
+    } catch {
+      item.status = "ready"; item.msg = "Couldn't open that image (try a JPG or PNG)."; item.msgKind="bad"; renderCard(item); continue;
+    }
+    reading = reading.then(() => readReceipt(item));
+  }
+}
+function removeItem(item){
+  S.queue = S.queue.filter(q=>q!==item);
+  if (item.preview) URL.revokeObjectURL(item.preview);
+  item.el.remove();
+}
+
+function fieldEls(data, onChange){
+  const set = (k, v) => { data[k] = v; onChange && onChange(); };
+  const opt = (list, cur) => { const all = [...list]; if (cur && !all.includes(cur)) all.unshift(cur); return [h("option",{value:""},"—"), ...all.map(o=>h("option",{value:o, selected: o===cur ? true : null}, o))]; };
+  const listId = "pw-" + uid();
+  return h("div",{class:"fields"},
+    h("label",{class:"f"},"Date", h("input",{type:"date", value:data.date||"", oninput:e=>set("date", e.target.value)})),
+    h("label",{class:"f"},"Amount", h("input",{type:"text", class:"amount-in", inputmode:"decimal", value: data.total!=null ? (+data.total).toFixed(2) : "", placeholder:"0.00", oninput:e=>set("total", num(e.target.value))})),
+    h("label",{class:"f full"},"Payee / vendor", h("input",{type:"text", value:data.vendor||"", oninput:e=>set("vendor", e.target.value)})),
+    h("label",{class:"f"},"Account / category", h("select",{onchange:e=>set("category", e.target.value)}, opt(S.settings.categories, data.category))),
+    h("label",{class:"f"},"Fund", h("select",{onchange:e=>set("fund", e.target.value)}, opt(S.settings.funds, data.fund))),
+    h("label",{class:"f"},"Paid with", h("input",{type:"text", list:listId, value:data.paidWith||"", oninput:e=>set("paidWith", e.target.value)}),
+      h("datalist",{id:listId}, S.settings.paidWith.map(p=>h("option",{value:p})))),
+    h("label",{class:"f"},"Receipt / order #", h("input",{type:"text", value:data.reference||"", oninput:e=>set("reference", e.target.value)})),
+    h("label",{class:"f full"},"Memo (what it was for)", h("input",{type:"text", value:data.memo||"", oninput:e=>set("memo", e.target.value)}))
+  );
+}
+
+function renderCard(item){
+  const el = item.el; el.replaceChildren();
+  if (item.status==="prep"){ el.append(h("div",{}, h("span",{class:"spinner"}), " Preparing image…")); return; }
+  const d = item.data;
+  const left = h("div",{}, item.preview ? h("img",{class:"shot", src:item.preview, alt:"Receipt"}) : null);
+  const right = h("div",{});
+  if (item.status==="reading"){
+    right.append(h("div",{style:"margin-bottom:10px"}, h("span",{class:"spinner"}), " Claude is reading this receipt…"));
+  }
+  if (item.msg) right.append(h("div",{class:"status " + (item.msgKind||"warn"), style:"margin:0 0 10px"}, item.msg));
+  if (d.notes) right.append(h("div",{class:"status warn", style:"margin:0 0 10px"}, "Check: " + d.notes));
+  right.append(fieldEls(d));
+  const chips = [];
+  if (d.tax) chips.push(h("span",{class:"chip warn", title:"Churches are often sales-tax exempt"}, "Sales tax charged: " + money(d.tax)));
+  if (chips.length) right.append(h("div",{class:"chips", style:"margin-top:8px"}, chips));
+  if (d.items && d.items.length) right.append(h("ul",{class:"items"}, d.items.map(i=>h("li",{}, i.d + (i.a!=null ? " — " + money(i.a) : "")))));
+  const busy = item.status==="reading" || item.status==="saving";
+  const acts = h("div",{class:"actions"},
+    h("button",{class:"btn primary", disabled: busy ? true : null, onclick:()=>saveItem(item)}, item.status==="saving" ? "Saving…" : (item.driveFailed ? "Retry save to Drive" : "Save to Drive & list")),
+    item.driveFailed ? h("button",{class:"btn", disabled: busy?true:null, onclick:()=>saveItem(item, {skipDrive:true})}, "Save without photo") : null,
+    (item.canRetry && !busy) ? h("button",{class:"btn", onclick:()=>{ item.canRetry=false; reading = reading.then(()=>readReceipt(item)); }}, "Read again") : null,
+    h("button",{class:"btn danger", disabled: item.status==="saving"?true:null, onclick:()=>removeItem(item)}, "Discard"),
+    item.status==="saving" ? h("span",{class:"hint"}, h("span",{class:"spinner"}), " " + (item.step||"")) : null
+  );
+  right.append(acts);
+  el.append(h("div",{class:"rc"}, left, right));
+}
+
+async function saveItem(item, opts={}){
+  const d = item.data;
+  if (d.total==null){ item.msg = "Add the amount before saving."; item.msgKind="bad"; renderCard(item); return; }
+  if (!S.db){ item.msg = "Saving isn't available in this view — open this page in the Claude app or claude.ai."; item.msgKind="bad"; renderCard(item); return; }
+  item.status = "saving"; item.msg=""; renderCard(item);
+  let drive = item.drive || null;
+  try {
+    if (!drive && !opts.skipDrive){
+      if (!S.mcp) throw {code:"not_granted"};
+      item.step = "Uploading photo to Google Drive…"; renderCard(item);
+      drive = await uploadPhoto(item, fileTitle(d));
+      item.drive = drive; // never re-upload after a success
+    }
+  } catch (e){
+    item.status = "ready"; item.driveFailed = true; item.msg = driveErr(e); item.msgKind = "bad"; renderCard(item); return;
+  }
+  try {
+    item.step = "Adding to the list…"; renderCard(item);
+    const rec = {
+      date:d.date||"", vendor:str(d.vendor,80), total:d.total, tax:d.tax, category:d.category||"", fund:d.fund||"",
+      paidWith:str(d.paidWith,60), memo:str(d.memo,120), reference:str(d.reference,60), items:d.items||[],
+      thumb:item.thumb||"", entered:false, enteredAt:null, addedAt:new Date().toISOString(),
+      driveId: drive ? drive.driveId : "", driveUrl: drive ? drive.driveUrl : "", driveName: drive ? drive.driveName : ""
+    };
+    await S.db.collection("receipts").doc(item.id).set(rec);
+    removeItem(item); toast(drive ? "Saved to Drive and added to the list" : "Added to the list");
+  } catch (e){
+    item.status = "ready";
+    item.msg = (e && e.code==="quota_exceeded") ? "The list is full — delete some old entered receipts, then save again." : (e && e.code==="invalid_argument") ? "You don't have permission to add to this list." : "Couldn't save to the list. Tap Save to try again" + (drive ? " (the photo is already in Drive and won't upload twice)." : ".");
+    item.msgKind = "bad"; renderCard(item);
+  }
+}
+
+/* ---------- ledger ---------- */
+function visible(){
+  const q = S.search.toLowerCase();
+  return S.receipts
+    .filter(r => S.filter==="all" ? true : S.filter==="done" ? r.entered : !r.entered)
+    .filter(r => !q || [r.vendor,r.memo,r.category,r.fund,r.paidWith,r.reference,r.date].join(" ").toLowerCase().includes(q))
+    .sort((a,b) => (b.date||"").localeCompare(a.date||"") || (b.addedAt||"").localeCompare(a.addedAt||""));
+}
+function renderSummary(){
+  const todo = S.receipts.filter(r=>!r.entered), done = S.receipts.filter(r=>r.entered);
+  const sum = a => a.reduce((s,r)=>s+(+r.total||0),0);
+  $("#summary").replaceChildren(
+    h("span",{}, "Needs entering: ", h("b",{}, String(todo.length)), " · ", h("b",{}, money(sum(todo)))),
+    h("span",{}, "Entered: ", h("b",{}, String(done.length)))
+  );
+}
+function churchTracText(r){
+  return [ "Date: " + (r.date||""), "Payee: " + (r.vendor||""), "Amount: " + (r.total!=null ? (+r.total).toFixed(2) : ""),
+    "Account: " + (r.category||""), "Fund: " + (r.fund||""), "Paid with: " + (r.paidWith||""),
+    "Memo: " + [r.memo, r.reference ? "#" + r.reference : ""].filter(Boolean).join(" "),
+    r.driveUrl ? "Receipt: " + r.driveUrl : "" ].filter(Boolean).join("\n");
+}
+async function copyText(t, msg){ try { await navigator.clipboard.writeText(t); toast(msg||"Copied"); } catch { toast("Couldn't copy here"); } }
+
+function renderLedger(){
+  renderSummary();
+  const box = $("#ledger");
+  if (!S.db){ box.replaceChildren(h("div",{class:"empty"}, "The saved list isn't available in this view. Open this page in the Claude app or on claude.ai.")); return; }
+  if (!S.loaded && !S.receipts.length){ box.replaceChildren(h("div",{class:"empty"}, h("span",{class:"spinner"}), " Loading…")); return; }
+  const rows = visible();
+  if (!rows.length){
+    box.replaceChildren(h("div",{class:"empty"}, S.filter==="todo" && !S.search ? "All caught up — nothing waiting to be entered. 🙌" : "No receipts match."));
+    return;
+  }
+  box.replaceChildren(...rows.map(rowEl));
+}
+function rowEl(r){
+  const ref = S.db.collection("receipts").doc(r.id);
+  const thumb = safeThumb(r.thumb);
+  const url = safeUrl(r.driveUrl);
+  const chips = [r.category, r.fund, r.paidWith].filter(Boolean).map(c=>h("span",{class:"chip"}, c));
+  if (!url) chips.push(h("span",{class:"chip warn"}, "No photo in Drive"));
+  if (r.tax) chips.push(h("span",{class:"chip warn", title:"Churches are often sales-tax exempt"}, "Tax " + money(r.tax)));
+  const delBtn = S.pendingDelete===r.id
+    ? h("span",{class:"confirm"}, "Remove from list?", h("button",{class:"link danger", onclick:async()=>{ S.pendingDelete=null; try{ await ref.delete(); toast("Removed from list (photo stays in Drive)"); }catch{ toast("Couldn't remove"); } }}, "Yes"), h("button",{class:"link", onclick:()=>{S.pendingDelete=null; renderLedger();}}, "No"))
+    : h("button",{class:"link danger", onclick:()=>{ S.pendingDelete=r.id; renderLedger(); }}, "Delete");
+  const row = h("div",{class:"row" + (r.entered ? " done" : "")},
+    h("label",{class:"chk", title:"Entered in " + ACCOUNTING},
+      h("input",{type:"checkbox", checked: r.entered, "aria-label":"Entered in " + ACCOUNTING, onchange: async e=>{
+        const v = e.target.checked; e.target.disabled = true;
+        try { await ref.update({entered:v, enteredAt: v ? new Date().toISOString() : null}); toast(v ? "Marked as entered" : "Moved back to Needs entering"); }
+        catch { e.target.checked = !v; toast("Couldn't update — try again"); }
+        finally { e.target.disabled = false; }
+      }})),
+    thumb ? h("img",{class:"thumb", src:thumb, alt:""}) : h("div",{class:"thumb"}),
+    h("div",{class:"main"},
+      h("div",{class:"vendor"}, r.vendor || "Unknown vendor"),
+      h("div",{class:"meta"}, prettyDate(r.date) + (r.memo ? " · " + r.memo : "")),
+      h("div",{class:"chips"}, chips)
+    ),
+    h("div",{class:"right"},
+      h("div",{class:"amt"}, money(r.total)),
+      h("div",{class:"rowacts"},
+        url ? h("a",{class:"link", href:url, target:"_blank", rel:"noopener"}, "Receipt ↗") : null,
+        h("button",{class:"link", onclick:()=>copyText(churchTracText(r), "Copied — paste into " + ACCOUNTING + " or keep beside you")}, "Copy"),
+        h("button",{class:"link", onclick:()=>{ S.openEdit = S.openEdit===r.id ? null : r.id; renderLedger(); }}, S.openEdit===r.id ? "Close" : "Edit"),
+        delBtn
+      )
+    )
+  );
+  if (S.openEdit===r.id){
+    const draft = {...r};
+    const ed = h("div",{class:"editor"}, fieldEls(draft),
+      h("div",{class:"actions"},
+        h("button",{class:"btn primary sm", onclick: async e=>{
+          if (draft.total==null){ toast("Amount is required"); return; }
+          e.target.disabled = true;
+          try { await ref.update({date:draft.date||"", vendor:str(draft.vendor,80), total:draft.total, category:draft.category||"", fund:draft.fund||"", paidWith:str(draft.paidWith,60), memo:str(draft.memo,120), reference:str(draft.reference,60)}); S.openEdit=null; toast("Saved"); renderLedger(); }
+          catch { e.target.disabled=false; toast("Couldn't save — try again"); }
+        }}, "Save changes"),
+        h("button",{class:"btn sm", onclick:()=>{ S.openEdit=null; renderLedger(); }}, "Cancel"),
+        (r.items && r.items.length) ? h("span",{class:"hint"}, r.items.length + " line item" + (r.items.length>1?"s":"")) : null
+      ),
+      (r.items && r.items.length) ? h("ul",{class:"items"}, r.items.map(i=>h("li",{}, str(i.d,90) + (num(i.a)!=null ? " — " + money(i.a) : "")))) : null
+    );
+    row.append(ed);
+  }
+  return row;
+}
+
+function csv(){
+  const esc = v => { const s = v==null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const head = ["Entered","Date","Payee","Amount","Account","Fund","Paid With","Memo","Reference","Sales Tax","Receipt Link"];
+  const rows = visible().map(r => [r.entered?"Yes":"No", r.date, r.vendor, r.total!=null?(+r.total).toFixed(2):"", r.category, r.fund, r.paidWith, r.memo, r.reference, r.tax!=null?(+r.tax).toFixed(2):"", r.driveUrl]);
+  return [head, ...rows].map(r=>r.map(esc).join(",")).join("\n");
+}
+
+/* ---------- settings ---------- */
+async function saveSettings(patch){
+  S.settings = {...S.settings, ...patch};
+  if (!S.db) return;
+  const { folderName, folderId, folderUrl, categories, funds, paidWith } = S.settings;
+  await S.db.doc("settings/main").set({ folderName, folderId, folderUrl, categories, funds, paidWith });
+}
+function renderSettings(){
+  const s = S.settings;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#settingsBox")) return;
+  $("#setFolder").value = s.folderName || "";
+  $("#setCats").value = s.categories.join("\n");
+  $("#setFunds").value = s.funds.join("\n");
+  $("#setPaid").value = s.paidWith.join("\n");
+  const url = safeUrl(s.folderUrl);
+  const fl = $("#folderLink");
+  if (url){ fl.href = url; fl.classList.remove("hidden"); } else fl.classList.add("hidden");
+  $("#folderInfo").replaceChildren(s.folderId
+    ? (url ? h("span",{}, "Photos go to ", h("a",{href:url, target:"_blank", rel:"noopener", class:"link"}, s.folderName + " ↗"), ". Change the name and save to use a different folder (it's found or created on the next save).") : "Folder linked.")
+    : "This folder will be found or created in your Drive the next time you save a receipt.");
+}
+$("#saveSettings").addEventListener("click", async () => {
+  const lines = id => $(id).value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,60);
+  const name = $("#setFolder").value.trim() || DEFAULTS.folderName;
+  const patch = { categories: lines("#setCats"), funds: lines("#setFunds"), paidWith: lines("#setPaid"), folderName: name };
+  if (!patch.categories.length) patch.categories = DEFAULTS.categories;
+  if (!patch.funds.length) patch.funds = DEFAULTS.funds;
+  if (name !== S.settings.folderName){ patch.folderId = ""; patch.folderUrl = ""; }
+  try { document.activeElement.blur(); await saveSettings(patch); $("#setMsg").textContent = "Saved."; renderSettings(); }
+  catch { $("#setMsg").textContent = "Couldn't save settings."; }
+  setTimeout(()=>$("#setMsg").textContent="", 2500);
+});
+
+/* ---------- wiring ---------- */
+for (const id of ["#camIn","#pickIn"]) $(id).addEventListener("change", e => {
+  const f=[...(e.target.files||[])]; e.target.value="";
+  if (!f.length) return;
+  setStatus($("#capStatus"), "ok", "Got " + f.length + " image" + (f.length>1?"s":"") + " — reading…");
+  setTimeout(()=>{ if ($("#capStatus").textContent.startsWith("Got ")) setStatus($("#capStatus"),"",""); }, 4000);
+  addFiles(f).catch(err => setStatus($("#capStatus"), "bad", "Something went wrong opening that image: " + str(err && err.message, 120)));
+});
+$("#seg").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; S.filter = b.dataset.f; for (const x of $("#seg").children) x.classList.toggle("on", x===b); renderLedger(); });
+$("#search").addEventListener("input", e => { S.search = e.target.value; renderLedger(); });
+$("#csvBtn").addEventListener("click", async () => {
+  const data = csv(); const name = "church-receipts-" + today() + ".csv";
+  if (S.downloads){ try { await S.downloads.save({filename:name, data}); return; } catch(e){ if (e && /cancel|declin/i.test(String(e.code||e.message||""))) return; } }
+  copyText(data, "CSV copied — paste into a spreadsheet");
+});
+// drop support on desktop
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); const f=[...(e.dataTransfer?.files||[])].filter(x=>/^image\//.test(x.type)); if (f.length) addFiles(f); });
+// paste a screenshot
+document.addEventListener("paste", e => { const f=[...(e.clipboardData?.files||[])].filter(x=>/^image\//.test(x.type)); if (f.length){ e.preventDefault(); addFiles(f); } });
+
+renderSettings(); renderLedger();
+
+(async () => {
+  const use = n => (window.claude && typeof window.claude.use==="function") ? window.claude.use(n).catch(()=>null) : Promise.resolve(null);
+  const [db, mcp, sample, downloads] = await Promise.all([use("db"), use("mcp"), use("sample"), use("downloads")]);
+  Object.assign(S, {db, mcp, sample, downloads});
+  const notes = [];
+  if (sample){ const lim = await sample.limits().catch(()=>null); S.imagesOK = !!(lim && lim.images); }
+  if (!S.imagesOK) notes.push("Automatic reading isn't available in this view — you can still type receipts in.");
+  if (mcp){ const lt = await mcp.listTools().catch(()=>null); S.fileArgs = !!(lt && lt.fileArgs); }
+  else notes.push("Google Drive isn't reachable in this view — open this page in the Claude app or on claude.ai to save photos.");
+  if (notes.length) setStatus($("#capStatus"), "warn", notes.join(" "));
+  $("#csvBtn").title = downloads ? "" : "Copies CSV to clipboard";
+
+  if (!db){ renderLedger(); return; }
+  const timer = setTimeout(() => { if (!S.loaded) setStatus($("#ledgerStatus"), "warn", "Can't reach the saved list yet — it may be out of date."); }, 10000);
+  db.collection("receipts").onSnapshot(snap => {
+    S.receipts = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    if (!snap.metadata.fromCache){ S.loaded = true; clearTimeout(timer); setStatus($("#ledgerStatus"), "", ""); }
+    renderLedger();
+  }, e => { clearTimeout(timer); S.loaded = true; setStatus($("#ledgerStatus"), "bad", "The saved list stopped updating. Reload the page to reconnect."); renderLedger(); });
+  db.doc("settings/main").onSnapshot(s => {
+    const d = s.exists ? s.data() : {};
+    S.settings = { ...DEFAULTS, ...d,
+      categories: Array.isArray(d.categories) && d.categories.length ? d.categories.map(x=>str(x,80)) : DEFAULTS.categories,
+      funds: Array.isArray(d.funds) && d.funds.length ? d.funds.map(x=>str(x,80)) : DEFAULTS.funds,
+      paidWith: Array.isArray(d.paidWith) ? d.paidWith.map(x=>str(x,60)) : DEFAULTS.paidWith,
+      folderName: str(d.folderName||DEFAULTS.folderName,100), folderId: str(d.folderId,120), folderUrl: str(d.folderUrl,300) };
+    renderSettings();
+  }, () => {});
+})();
+</script>
+</body>
+</html>

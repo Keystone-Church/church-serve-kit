@@ -1,0 +1,15 @@
+# Firebase deploy cache and installed packages
+.firebase/
+node_modules/
+# Kids rosters and any other spreadsheets of people's information: never commit
+*.csv
+!serve/kids-roster-template.csv
+kids-checkin/
+# Print program credentials: keep only on the check-in computer
+service-account.json
+*service-account*.json
+# Label previews and test output
+serve/print-agent/preview-*.png
+# Your songs (charts are imported into the app, not stored here)
+serve/public/data/
+__pycache__/

@@ -1,0 +1,16 @@
+{
+  "name": "church-serve",
+  "private": true,
+  "description": "Serve app: music stand, Sunday scheduling and kids check-in. Settings live in ../church.config.json.",
+  "scripts": {
+    "apply": "node ../setup/apply.mjs",
+    "build": "esbuild source/fb.js --bundle --minify --format=iife --define:KMS_BUILD_ID='\"20261118181335\"' --outfile=public/fb.js && esbuild source/checkin.js --bundle --minify --format=iife --legal-comments=none --outfile=public/checkin.js",
+    "deploy": "firebase deploy"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "firebase": "11.10.0",
+    "firebase-tools": "^14.0.0",
+    "sharp": "^0.33.0"
+  }
+}

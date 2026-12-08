@@ -1,0 +1,10 @@
+{
+  "service_account": "service-account.json",
+  "printer": "tcp://192.168.1.50",
+  "model": "QL-810W",
+  "label": "62",
+  "title": "Kids",
+  "rooms": {
+    "kids": "Kids"
+  }
+}

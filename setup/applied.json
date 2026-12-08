@@ -1,0 +1,16 @@
+{
+  "note": "What setup/apply.mjs applied last. Leave this file alone.",
+  "colors": {
+    "accent": "#3a8fd6",
+    "dark": "#1c2a39",
+    "accentStrong": "#2e72ab",
+    "accentStrong2": "#2c6ca2",
+    "accentTint": "#e7f2fa",
+    "accentTint2": "#ebf4fb",
+    "accentTint3": "#e3eff9",
+    "accentLine": "#bad8f1",
+    "accentOnDark": "#a6cded",
+    "dark2": "#2e3b49",
+    "darkMuted": "#cdd0d3"
+  }
+}

@@ -1,0 +1,183 @@
+rules_version = '2';
+// Serve — only devices that entered the team code can read.
+// Worship leaders (leader code) change songs, setlists and the worship team.
+// Serve: the coordinator (coordinator code) schedules every area except worship;
+// the pastor (pastor code) can change everything: worship and every Serve area;
+// each team leader (that team's code) schedules their own area.
+// Kids Check-In (bottom): only the kids room leaders, the pastor and each family's confirmed emails.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function memberDoc() { return /databases/$(database)/documents/members/$(request.auth.uid); }
+    function member() { return signedIn() && exists(memberDoc()); }
+    function mdata() { return get(memberDoc()).data; }
+    // the pastor (pastor code) can change everything, worship included
+    function pastor() { return member() && mdata().get('srole', '') == 'coord' && mdata().get('sarea', '') == 'pastor'; }
+    function leader() { return member() && (mdata().get('role', 'member') == 'leader' || pastor()); }
+    function coord() { return member() && mdata().get('srole', '') == 'coord'; }
+    function leadOf(area) { return member() && mdata().get('srole', '') == 'lead' && mdata().get('sarea', '') == area; }
+    // the kids check-in station code (sarea 'kidsdesk') is not a Serve team leader
+    function serveLeader() { return member() && (mdata().get('srole', '') == 'coord' || (mdata().get('srole', '') == 'lead' && mdata().get('sarea', '') != 'kidsdesk')); }
+    function teamCode() { return get(/databases/$(database)/documents/secret/team).data.code; }
+    function leaderCode() { return get(/databases/$(database)/documents/secret/leader).data.code; }
+    // secret/serve holds  coordinator: "1234",  pastor: "5678" (full access),  and one field per team, named by the team's id (welcome, production, ...)
+    function serveCode(k) { return get(/databases/$(database)/documents/secret/serve).data.get(k, '~no code set~'); }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function roleOk(d) { return d.get('role', 'member') == 'member' || d.get('lcode', '') == leaderCode(); }
+    function serveOk(d) {
+      return d.get('srole', '') == ''
+        || (d.get('srole', '') == 'coord' && d.get('sarea', '') == '' && d.get('scode', '') == serveCode('coordinator'))
+        || (d.get('srole', '') == 'coord' && d.get('sarea', '') == 'pastor' && d.get('scode', '') == serveCode('pastor'))
+        || (d.get('srole', '') == 'lead' && d.get('sarea', '') is string && !(d.get('sarea', '') in ['coordinator', 'pastor'])
+            && d.get('scode', '') == serveCode(d.get('sarea', '')));
+    }
+    function memberKeysOk(d) { return d.keys().hasOnly(['code', 'role', 'lcode', 'name', 'joined', 'srole', 'sarea', 'scode']); }
+
+    // The codes live here. Set them in the Firebase console; no device can read them.
+    match /secret/{d} { allow read, write: if false; }
+
+    // A device joins by writing its own member doc with the team code,
+    // and unlocks leader roles by adding the matching code.
+    match /members/{uid} {
+      allow read: if member() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && memberKeysOk(request.resource.data)
+        && request.resource.data.code is string
+        && request.resource.data.code == teamCode()
+        && roleOk(request.resource.data) && serveOk(request.resource.data);
+      allow update: if signedIn() && request.auth.uid == uid
+        && memberKeysOk(request.resource.data)
+        && request.resource.data.code == resource.data.code
+        && roleOk(request.resource.data) && serveOk(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Library: everyone reads, worship leaders change it.
+    match /songs/{id}   { allow read: if member(); allow write: if leader(); }
+    match /teamann/{id} { allow read: if member(); allow write: if leader(); }
+    match /files/{id} {
+      allow read: if member(); allow write: if leader();
+      match /chunks/{n} { allow read: if member(); allow write: if leader(); }
+    }
+    // Setlists: worship leaders change them; anyone can answer "I'll be there / Can't make it".
+    match /setlists/{id} {
+      allow read: if member();
+      allow create, delete: if leader();
+      allow update: if leader() || (member() && onlyChanged(['team', 'updatedAt']));
+    }
+    // People: worship leaders and the coordinator manage everyone; team leaders can add people
+    // and mark the jobs they do; each person can link themselves, add their email and away dates.
+    match /team/{id} {
+      allow read: if member();
+      allow create: if leader() || serveLeader();
+      allow delete: if leader() || coord();
+      allow update: if leader() || coord()
+        || (serveLeader() && onlyChanged(['name', 'email', 'contact', 'serves', 'freq', 'cleared', 'blockouts', 'userId', 'updatedAt']))
+        || (member() && onlyChanged(['userId', 'blockouts', 'email', 'updatedAt']));
+    }
+    // Serve: serve/config (areas and positions) is the coordinator's;
+    // serve/<date>_<area> is that Sunday's schedule for one area.
+    // Anyone can answer for a Sunday (only the slots change).
+    match /serve/{id} {
+      allow read: if member();
+      allow create: if (id == 'config' && coord())
+        || (id != 'config' && (coord() || leadOf(request.resource.data.area)));
+      allow update: if (id == 'config' && coord())
+        || (id != 'config' && (coord()
+            || (leadOf(resource.data.area) && request.resource.data.area == resource.data.area)
+            || (member() && onlyChanged(['slots', 'updatedAt']))));
+      allow delete: if coord() || (id != 'config' && leadOf(resource.data.area));
+    }
+    // App settings (e.g. which Drive folder to sync): everyone reads, worship leaders change
+    match /settings/{id} { allow read: if member(); allow write: if leader(); }
+    // Lead & follow
+    match /live/{id}  { allow read, write: if member(); }
+    match /rooms/{id} { allow read, write: if member(); }
+
+    // Each person's own settings (keys, capo, part) and markings. They belong to the person, not the
+    // device, so they follow them to any tablet, including a shared church tablet.
+    match /people/{pid}/data/{docId} { allow read, write: if member(); }
+
+    // Older per-device settings and annotations (copied to the person the first time they open the app)
+    match /data/users/{uid}/{docId} {
+      allow read, write: if member() && request.auth.uid == uid;
+    }
+
+    // ---------------- Kids Check-In ----------------
+    // Team-code devices CANNOT read any of this. Kids data is open only to:
+    //   * each kids room's leader and the pastor (their Serve codes)
+    //   * a parent signed in with a CONFIRMED email that is on their own family (their own kids only)
+    //   * the check-in station (secret/serve field "kidsdesk"): check in, check out, reprint, add visitor families
+    //   * the print program on the check-in computer (service account; it skips these rules)
+    // The kids room ids. setup/apply.mjs rewrites the next line from church.config.json (kids.rooms).
+    function kidsRooms() { return ['kids']; }
+    function kidsLeader() { return member() && (pastor() || (mdata().get('srole', '') == 'lead' && mdata().get('sarea', '') in kidsRooms())); }
+    function kidsDesk() { return leadOf('kidsdesk'); }
+    function kidsStaff() { return kidsLeader() || kidsDesk(); }
+    function visitorFamOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'parents', 'emails', 'kids', 'kidIds', 'visitor', 'updatedAt'])
+        && d.emails is list && d.emails.size() <= 3 && d.visitor == true && d.name is string && d.name.size() < 100
+        && d.kids is list && d.kids.size() < 15 && d.kidIds is list;
+    }
+    function parentIn() { return signedIn() && request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') != ''; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function fam(fid) { return get(/databases/$(database)/documents/kidsFamilies/$(fid)).data; }
+    function parentCheckinOk(id) {
+      let d = request.resource.data;
+      let f = fam(d.fid);
+      return d.keys().hasOnly(['date', 'fid', 'kidId', 'first', 'last', 'room', 'label', 'code', 'emails', 'by', 'printed', 'out', 'at'])
+        && myEmail() in f.emails && d.kidId in f.kidIds && id == d.date + '_' + d.kidId
+        && d.emails == f.emails && d.by == 'parent' && d.printed == false && d.out == null
+        && d.at == request.time && d.code is string && d.code.size() == 4
+        && d.first is string && d.first.size() < 60 && d.last is string && d.last.size() < 60
+        && d.label is string && d.label.size() <= 60 && d.room in kidsRooms();
+    }
+    match /kidsFamilies/{fid} {
+      allow get: if kidsStaff() || (parentIn() && myEmail() in resource.data.emails);
+      allow list: if kidsStaff();
+      allow create: if kidsLeader() || (kidsDesk() && visitorFamOk());
+      allow update, delete: if kidsLeader();
+    }
+    // email -> family (a parent can only look up their own email)
+    match /kidsEmails/{email} {
+      allow get: if kidsStaff() || (parentIn() && email == myEmail());
+      allow list, write: if kidsLeader();
+      // the check-in station may add ONE family to an email, and only a family that already lists that email
+      // (it can't change existing families, so in practice: a new family it just made from a parent's request)
+      allow create, update: if kidsDesk() && request.resource.data.keys().hasOnly(['fids'])
+        && request.resource.data.fids is list
+        && request.resource.data.fids.hasAll(resource == null ? [] : resource.data.fids)
+        && request.resource.data.fids.size() == (resource == null ? 0 : resource.data.fids.size()) + 1
+        && email in getAfter(/databases/$(database)/documents/kidsFamilies/$(request.resource.data.fids.removeAll(resource == null ? [] : resource.data.fids)[0])).data.emails;
+    }
+    // pickup alerts (custody): leaders only, never shown to parents, never printed
+    match /kidsAlerts/{fid} { allow read: if kidsStaff(); allow write: if kidsLeader(); }
+    // one doc per child per day: <date>_<kidId>. Parents create it once; only leaders change or remove it.
+    match /kidsCheckins/{id} {
+      allow get: if kidsStaff() || (parentIn() && (resource == null || myEmail() in resource.data.emails));
+      allow list: if kidsStaff();
+      allow create: if kidsStaff() || (parentIn() && parentCheckinOk(id));
+      allow update, delete: if kidsStaff();
+    }
+    // reprints, parent pickup tags, test labels: leaders and the check-in station
+    match /kidsPrint/{id} { allow read, create: if kidsStaff(); allow update, delete: if kidsLeader(); }
+    // "connect my email to my family" requests
+    match /kidsRequests/{uid} {
+      allow get: if kidsStaff() || (parentIn() && request.auth.uid == uid);
+      allow list, delete: if kidsStaff();
+      allow create, update: if parentIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'phone', 'kids', 'kidsList', 'at'])
+        && (!('kidsList' in request.resource.data) || (request.resource.data.kidsList is list && request.resource.data.kidsList.size() <= 10))
+        && request.resource.data.email == myEmail() && request.resource.data.at == request.time
+        && request.resource.data.name is string && request.resource.data.name.size() < 100
+        && request.resource.data.kids is string && request.resource.data.kids.size() < 500
+        && request.resource.data.phone is string && request.resource.data.phone.size() < 40;
+    }
+    // check-in hours (main) and the printer's heartbeat (printer, written by the print program)
+    match /kidsSettings/{id} {
+      allow read: if kidsStaff() || parentIn();
+      allow write: if kidsLeader() && id == 'main';
+    }
+  }
+}

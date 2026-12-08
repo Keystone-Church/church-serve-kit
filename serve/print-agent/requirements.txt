@@ -1,0 +1,6 @@
+firebase-admin>=6.5
+brother_ql==0.9.4
+pillow>=10
+pyusb>=1.2
+libusb-package>=1.0.26
+pywin32; sys_platform == "win32"

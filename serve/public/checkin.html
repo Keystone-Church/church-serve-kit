@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kids Check-In</title>
+<meta name="theme-color" content="#1c2a39">
+<link rel="icon" href="assets/shield-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-180.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--blue:#3a8fd6;--navy:#1c2a39;--grey:#808080;--bg:#f4f8fa;--line:#dbe5ea;--red:#c62828;--amber:#b26a00;--green:#1b7f45}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--navy);-webkit-text-size-adjust:100%}
+#app{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+body[data-mode=volunteer] #app{max-width:980px}
+.top{display:flex;gap:12px;align-items:center;padding:8px 2px 14px}
+.top h1{font-family:'Archivo Black',Inter,sans-serif;font-size:20px;margin:0;letter-spacing:.2px}
+.top p{margin:2px 0 0;color:#52677a;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:0 1px 2px rgba(15,43,61,.04)}
+.card h2{margin:0 0 6px;font-size:19px}.card h3{margin:16px 0 6px;font-size:16px}
+.center{text-align:center}.muted{color:#5d7283}.hint{color:#5d7283;font-size:13.5px;line-height:1.45}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0}
+label small{font-weight:400;color:#5d7283}
+input,select,textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--navy)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
+input[type=checkbox]{display:inline;width:auto;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:700;border-radius:11px;padding:12px 18px;border:1.5px solid transparent;cursor:pointer;text-decoration:none;font-size:15px}
+.btn.primary{background:var(--blue);color:#06212e}.btn.primary:disabled{opacity:.55}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--navy)}
+.btn.danger{background:#fff;border-color:#f0c2c2;color:var(--red)}
+.btn.sm{padding:8px 12px;font-size:14px}.btn.wide{width:100%;margin-top:8px}
+.link{background:none;border:0;color:#0a7ea4;font:inherit;font-size:14px;padding:6px 0;cursor:pointer;text-decoration:underline}
+.link.red{color:var(--red)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}
+.row label{flex:1;min-width:120px;margin:0}
+.seg{display:flex;background:#e9f1f5;border-radius:11px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;font:inherit;font-weight:600;padding:9px 10px;border-radius:9px;color:#38536a;cursor:pointer}
+.seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg small{color:#5d7283;font-weight:700;margin-left:2px}
+.kids{list-style:none;margin:12px 0;padding:0}
+.kids li{border:1.5px solid var(--line);border-radius:12px;margin:8px 0}
+.kids li.done{background:#f3fbf6;border-color:#cfe9d9}
+.kids label{display:flex;gap:12px;align-items:center;margin:0;padding:12px 14px;cursor:pointer}
+.kids input[type=checkbox]{width:24px;height:24px;accent-color:var(--blue);flex:none}
+.tick{width:24px;text-align:center;color:var(--green);font-weight:800;font-size:18px;flex:none}
+.kname{display:flex;flex-direction:column;gap:3px}.kname b{font-size:17px}.kname small{color:#5d7283;font-weight:500}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 8px;border-radius:999px;width:max-content}
+.chip.ok{background:#dff3e7;color:var(--green)}.chip.wait{background:#fff1d6;color:var(--amber)}.chip.bad{background:#fde3e3;color:var(--red)}
+.codecard{text-align:center;background:var(--navy);color:#fff;border:0}
+.codecard p{margin:0 0 6px;color:#cfe5ef}.codecard .hint{color:#b8d3df;margin-top:10px}
+.bigcode{font-family:'Archivo Black',Inter,sans-serif;font-size:64px;letter-spacing:10px;color:var(--blue);line-height:1.1}
+.closed{background:#fff6e6;border:1px solid #f3dfb4;color:#7a4b00;border-radius:10px;padding:12px;font-weight:600}
+.warn{background:#fff6e6;border:1px solid #f3dfb4;color:#7a4b00;border-radius:10px;padding:10px 12px;font-size:14px}
+.ok{color:var(--green);font-weight:600}
+.foot{text-align:center;margin-top:18px;color:#5d7283;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:99;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+/* volunteer */
+.tabs{display:flex;gap:4px;border-bottom:1.5px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{border:0;background:none;font:inherit;font-weight:700;color:#5d7283;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--blue)}
+.badge{background:var(--red);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}.pill.good{background:#dff3e7;color:var(--green)}.pill.bad{background:#fde3e3;color:var(--red)}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.bar .seg{margin:0;min-width:330px}.bar .seg button{white-space:nowrap}
+.codeentry{display:flex;gap:8px}.codeentry input{width:130px;margin:0;text-transform:uppercase;font-weight:800;letter-spacing:3px;text-align:center}
+.search{flex:1;margin:0;min-width:220px}
+.vlist{list-style:none;margin:0;padding:0}
+.vlist>li{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.vlist>li.gone{opacity:.55}
+.vrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.vname{font-size:18px}.vact{display:flex;gap:6px;flex-wrap:wrap}
+.rm{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e3eff9;color:#2c6ca2}.rm.r1{background:#f1e7fb;color:#6a3ea1}.rm.r2{background:#e3f6ec;color:#1f7a4a}.rm.r3{background:#fff3d6;color:#7a4b00}
+.lab{margin-top:5px;color:var(--red);font-weight:700}.care{margin-top:4px;color:#7a4b00;font-size:14px}
+.meta{margin-top:5px;font-size:13px;color:#5d7283}.amber{color:var(--amber)}.red{color:var(--red)}
+.alert{background:var(--red);color:#fff;font-weight:800;border-radius:9px;padding:9px 12px;margin-bottom:9px;font-size:14.5px}
+.flist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.flist button{width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;color:var(--navy)}
+.flist span{color:#5d7283;font-size:14px}.flist em{font-style:normal;font-size:12px;font-weight:700;color:var(--green)}
+.flist em.amber{color:var(--amber)}.flist em.red{color:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(9,25,36,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:50;overflow:auto}
+.mbox{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:620px}
+.mbox h2{margin:0 0 8px}
+.codebox{font-size:30px;font-weight:800;letter-spacing:8px;text-align:center;text-transform:uppercase}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600}
+.chk input{width:22px;height:22px}
+.kidrow{border:1px solid var(--line);border-radius:12px;padding:6px 12px 10px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0 10px}
+.days{display:flex;gap:12px;flex-wrap:wrap}.days label{display:flex;gap:6px;align-items:center}
+details{margin-top:14px}summary{cursor:pointer;color:#5d7283;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"><p style="text-align:center;color:#5d7283;margin-top:30vh">Loading…</p></div>
+<script src="config.js"></script>
+<script src="church.js"></script>
+<script src="checkin.js"></script>
+</body>
+</html>

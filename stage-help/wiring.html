@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wiring Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: header, legend, a scrollable SVG map of rooms > racks > gear with cables drawn between them, then the cable schedule table. Tap a cable or row to trace it. */
+:root{
+  --bg:#eef2f3; --surface:#ffffff; --ink:#13242c; --muted:#5a6d76; --line:#d2dce0; --zone:#f6f9fa;
+  --accent:#0b7f9c;
+  --c-audio:#d98a1c; --c-digital:#6d5ce8; --c-video:#1c9fd0; --c-usb:#2e9e5b; --c-speaker:#d4423f; --c-dmx:#b754a8;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d171c; --surface:#15232a; --ink:#e4eef2; --muted:#93a9b3; --line:#2a3d46; --zone:#111d23; --accent:#3cc3e2;
+  --c-audio:#f0a842; --c-digital:#9a8cff; --c-video:#45c1ee; --c-usb:#56c784; --c-speaker:#f06b68; --c-dmx:#d77cca; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0d171c; --surface:#15232a; --ink:#e4eef2; --muted:#93a9b3; --line:#2a3d46; --zone:#111d23; --accent:#3cc3e2;
+  --c-audio:#f0a842; --c-digital:#9a8cff; --c-video:#45c1ee; --c-usb:#56c784; --c-speaker:#f06b68; --c-dmx:#d77cca; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+.wrap{max-width:1440px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-size:34px;line-height:1;margin:0}
+h1 span{color:var(--accent)}
+.sub{margin:4px 0 0;color:var(--muted);max-width:75ch}
+h2{font-family:var(--display);font-size:24px;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:8px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="false"]{opacity:.45}
+.sw{width:22px;height:4px;border-radius:2px}
+.sw.dash{background:repeating-linear-gradient(90deg,var(--muted) 0 5px,transparent 5px 9px)!important}
+.mapbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:auto}
+svg{display:block;min-width:1100px;width:100%;height:auto}
+.zone rect{fill:var(--zone);stroke:var(--line)}
+.zone text{font-family:var(--display);font-weight:700;font-size:17px;fill:var(--muted);letter-spacing:.06em}
+.dev rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.dev .n{font-weight:700;font-size:13px;fill:var(--ink)}
+.dev .s{font-size:11px;fill:var(--muted)}
+.dev.hl rect{stroke:var(--accent);stroke-width:3}
+.cab path{fill:none;stroke-width:2.6;opacity:.85}
+.cab.verify path{stroke-dasharray:7 5}
+.cab .hit{stroke:transparent;stroke-width:14;opacity:1;cursor:pointer}
+.cab .tag rect{stroke-width:1.5}
+.cab .tag text{font-size:11px;font-weight:700;fill:var(--ink)}
+.dim .cab{opacity:.12}
+.dim .dev{opacity:.4}
+.dim .cab.on,.dim .dev.hl{opacity:1}
+.cab.on path:not(.hit){stroke-width:5;opacity:1}
+.detail{background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:14px 16px;display:none;gap:6px;flex-direction:column}
+.detail.show{display:flex}
+.detail .row{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.pill{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:2px 8px;color:#fff}
+.ok{background:#2e7d4f}.vf{background:#a8661f}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:760px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);position:sticky;top:0;background:var(--surface)}
+tbody tr{cursor:pointer}
+tbody tr:hover,tbody tr.on{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+td.id{font-weight:700;white-space:nowrap}
+td.id i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.note{color:var(--muted);font-size:14px;margin:0}
+button:focus-visible,tr:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.ghost{font:inherit;font-size:14px;background:transparent;color:var(--ink);border:1.5px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><!-- @church -->Your Church<!-- /@church --> <span>Wiring Map</span></h1>
+    <p class="sub">Every cable from the stage racks to the booth and the other rooms. Tap a cable or a table row to light up both ends. Dashed lines are from photos or best guesses and still need a flashlight check. Cable IDs (A1, V3…) are meant to go on labels at both ends.</p>
+  </header>
+
+  <div class="tools">
+    <div class="legend" id="legend"></div>
+    <button class="ghost" id="clear" type="button">Show all</button>
+  </div>
+
+  <div class="detail" id="detail" aria-live="polite"></div>
+
+  <div class="mapbox"><svg id="map" viewBox="0 0 1400 900" role="img" aria-label="Wiring map of the church stage, booth and other rooms"></svg></div>
+
+  <h2>Cable schedule</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>ID</th><th>From</th><th>To</th><th>Cable</th><th>Carries</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="note">Last updated Dec 3, 2026 (UMC204HD added). To change a cable, edit the CABLES list near the top of this page's script. Main mixer = stage-left X32 Rack (IP 192.168.1.2). Stage box = stage-right X32 Rack.</p>
+</div>
+
+<script>
+// ---------- ZONES (rooms and racks) ----------
+const ZONES=[
+  {x:20,y:20,w:300,h:430,t:"STAGE-LEFT RACK"},
+  {x:340,y:20,w:300,h:300,t:"STAGE-RIGHT RACK"},
+  {x:20,y:470,w:620,h:410,t:"ON STAGE / SANCTUARY"},
+  {x:680,y:20,w:700,h:540,t:"SOUND BOOTH"},
+  {x:680,y:580,w:700,h:300,t:"OTHER ROOMS & ONLINE"}
+];
+// ---------- GEAR ----------
+const DEV={
+  ap:{x:40,y:56,w:260,h:40,n:"Wi-Fi access point",s:"Mixer control only, no internet"},
+  x32m:{x:40,y:108,w:260,h:62,n:"X32 Rack: MAIN MIXER",s:"IP 192.168.1.2 · X-USB card · inputs 1–16"},
+  blx:{x:40,y:182,w:260,h:40,n:"Shure BLX88",s:"Wireless receiver"},
+  bose:{x:40,y:234,w:260,h:40,n:"Bose 802-C II",s:"Speaker controller"},
+  crm:{x:40,y:286,w:260,h:40,n:"Crown XLS1500",s:"Mains amp"},
+  crs:{x:40,y:338,w:260,h:40,n:"Crown XLS1500",s:"Subs amp"},
+  rkl:{x:40,y:390,w:260,h:40,n:"Rockville RPA5",s:"Wedge amp (stage left)"},
+  x32s:{x:360,y:56,w:260,h:62,n:"X32 Rack: STAGE BOX",s:"Inputs = ch 17–32 · X-USB card"},
+  atw:{x:360,y:130,w:260,h:40,n:"Audio-Technica",s:"Wireless receiver"},
+  rkr:{x:360,y:182,w:260,h:40,n:"Rockville RPA5",s:"Wedge amp (stage right)"},
+  iemx:{x:360,y:234,w:260,h:40,n:"In-ear transmitters / amps",s:"Location to confirm"},
+  vox:{x:40,y:506,w:270,h:40,n:"Wireless vocal mics",s:"Singers"},
+  preach:{x:40,y:558,w:270,h:40,n:"Pastor's mic (Preach)",s:"Ch 3"},
+  inst:{x:40,y:610,w:270,h:40,n:"Bass, piano, left guitar",s:"Ch 8, Aux 5, Aux 3/4"},
+  drums:{x:40,y:662,w:270,h:40,n:"Drum mics",s:"Ch 26–31"},
+  rgtr:{x:40,y:714,w:270,h:40,n:"Right guitar",s:"Ch 21/22"},
+  cams:{x:40,y:780,w:270,h:62,n:"Cameras 1–3",s:"1 center · 2 stage left · 3 wide"},
+  wedge:{x:350,y:506,w:270,h:40,n:"Floor wedges",s:"Singers, piano, drum stage"},
+  iem:{x:350,y:558,w:270,h:40,n:"In-ear packs",s:"Bass, piano, guitars, drums, singers"},
+  mains:{x:350,y:610,w:270,h:40,n:"Main speakers",s:"Hanging Bose"},
+  subs:{x:350,y:662,w:270,h:40,n:"Subwoofers",s:""},
+  lights:{x:350,y:714,w:270,h:40,n:"Stage lights",s:"DMX"},
+  conf:{x:350,y:780,w:270,h:40,n:"Confidence TV",s:"Faces the stage"},
+  aud:{x:350,y:832,w:270,h:40,n:"Audience TVs",s:"Face the seats"},
+  rolls:{x:700,y:56,w:300,h:40,n:"Rolls HA243 splitter",s:"Live Feed in A · outs 3 and 4 used"},
+  rs:{x:700,y:108,w:300,h:40,n:"RadioShack MPA-250B",s:"Speakers A hall · B cry room"},
+  atem:{x:700,y:166,w:300,h:56,n:"ATEM Mini",s:"HDMI in 1–3 cameras · 4 empty · Mic 2 audio"},
+  dmx:{x:700,y:240,w:300,h:40,n:"Chauvet LED controller",s:"Stage lights"},
+  surf:{x:700,y:292,w:300,h:40,n:"Surface laptop",s:"X32-Edit (sound)"},
+  orei:{x:700,y:352,w:300,h:40,n:"OREI UHDS-104 splitter",s:"OBS picture to 3 places"},
+  dell:{x:700,y:404,w:300,h:40,n:"Dell monitor",s:"Booth: what's going out"},
+  spare:{x:700,y:468,w:300,h:40,n:"Gray HDMI (spare)",s:"From ATEM HDMI OUT, unplugged at splitter"},
+  pc:{x:1040,y:56,w:320,h:150,n:"Stream / Proclaim PC",s:"Ryzen 7 · OBS + Proclaim"},
+  wide:{x:1040,y:226,w:320,h:40,n:"Widescreen monitor",s:"Display 4"},
+  ups:{x:1040,y:286,w:320,h:40,n:"Internet / network",s:"Wired Ethernet"},
+  umc:{x:1040,y:352,w:320,h:40,n:"Behringer UMC204HD",s:"Input 1 · LINE · 48V off"},
+  hallv:{x:700,y:616,w:300,h:40,n:"Fellowship hall TVs (2)",s:"Same picture as YouTube"},
+  hallsp:{x:700,y:668,w:300,h:40,n:"Fellowship hall speakers",s:""},
+  cryv:{x:1040,y:616,w:320,h:40,n:"Cry room TV",s:"Same picture as YouTube"},
+  crysp:{x:1040,y:668,w:320,h:40,n:"Cry room speakers",s:""},
+  yt:{x:1040,y:740,w:320,h:40,n:"YouTube Live",s:"Church channel"}
+};
+// ---------- CABLES (edit here) ----------
+// type: audio | digital | video | usb | speaker | dmx ; ok: true = confirmed, false = to verify
+const CABLES=[
+  {id:"D1",from:"x32m",to:"x32s",type:"digital",cable:"Cat5 with locking etherCON ends, AES50 A ↔ AES50 A",carries:"All 16 stage-box inputs + outputs 9–12 + clock",ok:true,note:"Appears unshielded; no dropouts so far. Must be in port A on both mixers."},
+  {id:"D2",from:"ap",to:"x32m",type:"digital",cable:"Gray Ethernet",carries:"Mixer control network",ok:true},
+  {id:"D3",from:"surf",to:"ap",type:"digital",cable:"Wi-Fi (no cable)",carries:"X32-Edit control",ok:true,note:"Wi-Fi only. A Cat6 run was considered and tabled (Dec 3)."},
+  {id:"A1",from:"vox",to:"blx",type:"audio",cable:"Wireless",carries:"Vocal mics",ok:false},
+  {id:"A2",from:"blx",to:"x32m",type:"audio",cable:"XLR",carries:"Wireless vocals to main mixer inputs",ok:false},
+  {id:"A3",from:"atw",to:"x32s",type:"audio",cable:"XLR (blue), stage-box inputs 5–6",carries:"Audio-Technica wireless",ok:false},
+  {id:"A4",from:"preach",to:"x32m",type:"audio",cable:"XLR or wireless",carries:"Pastor's mic, ch 3",ok:false},
+  {id:"A5",from:"inst",to:"x32m",type:"audio",cable:"XLR / 1/4\" into Aux In 3–5 and ch 8",carries:"Bass, piano, left guitar",ok:false},
+  {id:"A6",from:"drums",to:"x32s",type:"audio",cable:"XLR, stage-box inputs ~10–15",carries:"Drum mics (ch 26–31)",ok:false},
+  {id:"A7",from:"rgtr",to:"x32s",type:"audio",cable:"XLR, stage-box inputs ~5–6",carries:"Right guitar (ch 21/22)",ok:false},
+  {id:"A8",from:"x32m",to:"bose",type:"audio",cable:"XLR, outputs 7–8",carries:"Main L/R",ok:false},
+  {id:"A9",from:"x32m",to:"rkl",type:"audio",cable:"XLR, outputs 1 and 3",carries:"Singer wedge (Bus 1), piano wedge (Bus 3)",ok:false},
+  {id:"A10",from:"x32m",to:"iemx",type:"audio",cable:"XLR, outputs 2, 4, 6",carries:"IE bass, IE piano, IE left guitar",ok:false},
+  {id:"A11",from:"x32s",to:"rkr",type:"audio",cable:"XLR, stage-box outputs (main buses 9–12)",carries:"Drum stage wedge and other outputs",ok:false},
+  {id:"A12",from:"x32s",to:"iemx",type:"audio",cable:"XLR, stage-box outputs",carries:"RF singers, drums IE, IE right guitar",ok:false},
+  {id:"A13",from:"x32m",to:"rolls",type:"audio",cable:"Long line stage → booth, output 5",carries:"Bus 5 Live Feed (stream, hall, cry room)",ok:true,note:"Route of the run not yet traced. Green tape on the Rolls end."},
+  {id:"A14",from:"rolls",to:"rs",type:"audio",cable:"Rolls out 3 → RadioShack Mic 3 (XLR adapter)",carries:"Live Feed to hall and cry room",ok:true},
+  {id:"A15",from:"rolls",to:"umc",type:"audio",cable:"Rolls out 4 (TRS) → UMC input 1 (one TS plug of an insert cable)",carries:"Stream audio",ok:true,note:"Installed Dec 3. The ATEM Mic 2 input is no longer used."},
+  {id:"U2",from:"umc",to:"pc",type:"usb",cable:"USB-B to USB-A",carries:"Stream audio into OBS (Stream Audio source)",ok:true},
+  {id:"S1",from:"bose",to:"crm",type:"audio",cable:"XLR",carries:"Processed mains",ok:false},
+  {id:"S2",from:"bose",to:"crs",type:"audio",cable:"XLR",carries:"Processed subs",ok:false},
+  {id:"S3",from:"crm",to:"mains",type:"speaker",cable:"Bare speaker wire on binding posts",carries:"Main speakers",ok:true,note:"Swap for speakON when budget allows."},
+  {id:"S4",from:"crs",to:"subs",type:"speaker",cable:"Speaker wire",carries:"Subwoofers",ok:false},
+  {id:"S5",from:"rkl",to:"wedge",type:"speaker",cable:"Speaker cable",carries:"Stage-left wedges",ok:false},
+  {id:"S6",from:"rkr",to:"wedge",type:"speaker",cable:"Speaker cable",carries:"Stage-right / drum wedge",ok:false},
+  {id:"S7",from:"iemx",to:"iem",type:"audio",cable:"Wireless / headphone cable",carries:"In-ear mixes",ok:false},
+  {id:"S8",from:"rs",to:"hallsp",type:"speaker",cable:"Speakers A",carries:"Fellowship hall audio",ok:true},
+  {id:"S9",from:"rs",to:"crysp",type:"speaker",cable:"Speakers B",carries:"Cry room audio",ok:true},
+  {id:"V1",from:"cams",to:"atem",type:"video",cable:"3 long HDMI runs → ATEM inputs 1–3",carries:"1 center stage, 2 stage left, 3 wide",ok:true,note:"ATEM input 4 is empty. Never press 4."},
+  {id:"U1",from:"atem",to:"pc",type:"usb",cable:"USB-C (data, USB 3 port on PC)",carries:"Program video + audio into OBS",ok:true},
+  {id:"V2",from:"pc",to:"conf",type:"video",cable:"Display 1",carries:"Proclaim Confidence",ok:true},
+  {id:"V3",from:"pc",to:"aud",type:"video",cable:"Display 2",carries:"Proclaim Slides",ok:true},
+  {id:"V4",from:"pc",to:"orei",type:"video",cable:"Display 3 (was ATEM input 4 cable)",carries:"OBS Program Projector",ok:true},
+  {id:"V5",from:"pc",to:"wide",type:"video",cable:"Display 4",carries:"Operator screen",ok:true},
+  {id:"V6",from:"orei",to:"dell",type:"video",cable:"HDMI",carries:"OBS picture",ok:true},
+  {id:"V7",from:"orei",to:"hallv",type:"video",cable:"HDMI (split again to 2 TVs)",carries:"OBS picture",ok:true},
+  {id:"V8",from:"orei",to:"cryv",type:"video",cable:"HDMI",carries:"OBS picture",ok:true},
+  {id:"V9",from:"atem",to:"spare",type:"video",cable:"Gray braided HDMI from HDMI OUT",carries:"Nothing (spare)",ok:true,note:"Plug into the splitter IN to return to the old setup."},
+  {id:"N1",from:"pc",to:"ups",type:"digital",cable:"Ethernet",carries:"Internet",ok:true},
+  {id:"N2",from:"ups",to:"yt",type:"digital",cable:"Internet",carries:"Livestream",ok:true},
+  {id:"L1",from:"dmx",to:"lights",type:"dmx",cable:"DMX run booth → stage",carries:"Stage light control",ok:false}
+];
+const TYPES={audio:["Audio (XLR / line)","--c-audio"],speaker:["Speaker wire","--c-speaker"],digital:["Network / AES50","--c-digital"],video:["Video (HDMI)","--c-video"],usb:["USB","--c-usb"],dmx:["Lighting (DMX)","--c-dmx"]};
+
+// ---------- DRAW ----------
+const NS="http://www.w3.org/2000/svg", svg=document.getElementById("map");
+const mk=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.append(e);return e};
+const col=t=>`var(${TYPES[t][1]})`;
+const gZ=mk("g",{},svg), gC=mk("g",{},svg), gD=mk("g",{},svg);
+ZONES.forEach(z=>{const g=mk("g",{class:"zone"},gZ);mk("rect",{x:z.x,y:z.y,width:z.w,height:z.h,rx:14},g);const t=mk("text",{x:z.x+14,y:z.y+26},g);t.textContent=z.t});
+for(const [id,d] of Object.entries(DEV)){
+  const g=mk("g",{class:"dev",id:"d-"+id},gD);
+  mk("rect",{x:d.x,y:d.y,width:d.w,height:d.h,rx:8},g);
+  const n=mk("text",{x:d.x+12,y:d.y+(d.s?17:24),class:"n"},g);n.textContent=d.n;
+  if(d.s){const s=mk("text",{x:d.x+12,y:d.y+32,class:"s"},g);s.textContent=d.s}
+}
+function anchor(d,o){
+  const cx=d.x+d.w/2, cy=d.y+d.h/2, ox=o.x+o.w/2, oy=o.y+o.h/2;
+  if(Math.abs(ox-cx)>(d.w+o.w)/2-20) return {x:ox>cx?d.x+d.w:d.x,y:cy,dx:ox>cx?1:-1,dy:0};
+  return {x:cx,y:oy>cy?d.y+d.h:d.y,dx:0,dy:oy>cy?1:-1};
+}
+const used={};
+CABLES.forEach((c,i)=>{
+  const a=DEV[c.from], b=DEV[c.to];
+  const p1=anchor(a,b), p2=anchor(b,a);
+  const k=c.from+c.to; used[k]=(used[k]||0)+1;
+  const off=(i%5-2)*6;
+  p1.y+=p1.dy?0:off; p2.y+=p2.dy?0:off; p1.x+=p1.dx?0:off; p2.x+=p2.dx?0:off;
+  const L=Math.max(60,Math.hypot(p2.x-p1.x,p2.y-p1.y)*.4);
+  const d=`M${p1.x},${p1.y} C${p1.x+p1.dx*L},${p1.y+p1.dy*L} ${p2.x+p2.dx*L},${p2.y+p2.dy*L} ${p2.x},${p2.y}`;
+  const g=mk("g",{class:"cab"+(c.ok?"":" verify"),id:"c-"+c.id,"data-type":c.type},gC);
+  mk("path",{d,stroke:col(c.type)},g);
+  const hit=mk("path",{d,class:"hit"},g);
+  // label at curve midpoint
+  const t=.5,mx=(1-t)**3*p1.x+3*(1-t)**2*t*(p1.x+p1.dx*L)+3*(1-t)*t*t*(p2.x+p2.dx*L)+t**3*p2.x,
+        my=(1-t)**3*p1.y+3*(1-t)**2*t*(p1.y+p1.dy*L)+3*(1-t)*t*t*(p2.y+p2.dy*L)+t**3*p2.y;
+  const tg=mk("g",{class:"tag"},g);
+  const w=c.id.length*8+12;
+  mk("rect",{x:mx-w/2,y:my-10,width:w,height:20,rx:10,fill:"var(--surface)",stroke:col(c.type)},tg);
+  const tx=mk("text",{x:mx,y:my+4,"text-anchor":"middle"},tg);tx.textContent=c.id;
+  g.addEventListener("click",()=>select(c.id));
+  c.el=g;
+});
+
+// ---------- TABLE ----------
+const rows=document.getElementById("rows");
+CABLES.forEach(c=>{
+  const tr=document.createElement("tr");tr.tabIndex=0;tr.id="r-"+c.id;
+  tr.innerHTML=`<td class="id"><i style="background:${col(c.type)}"></i>${c.id}</td><td>${DEV[c.from].n}</td><td>${DEV[c.to].n}</td><td>${c.cable}</td><td>${c.carries}</td><td><span class="pill ${c.ok?"ok":"vf"}">${c.ok?"Confirmed":"To verify"}</span></td>`;
+  tr.addEventListener("click",()=>select(c.id));
+  tr.addEventListener("keydown",e=>{if(e.key==="Enter")select(c.id)});
+  rows.append(tr);
+  c.tr=tr;
+});
+
+// ---------- LEGEND / FILTER ----------
+const legend=document.getElementById("legend"), hidden=new Set();
+for(const [t,[label,v]] of Object.entries(TYPES)){
+  const b=document.createElement("button");b.className="chip";b.type="button";b.setAttribute("aria-pressed","true");
+  b.innerHTML=`<span class="sw" style="background:var(${v})"></span>${label}`;
+  b.addEventListener("click",()=>{hidden.has(t)?hidden.delete(t):hidden.add(t);b.setAttribute("aria-pressed",!hidden.has(t));applyFilter()});
+  legend.append(b);
+}
+const vb=document.createElement("span");vb.className="chip";vb.style.cursor="default";vb.innerHTML='<span class="sw dash"></span>Dashed = to verify';legend.append(vb);
+function applyFilter(){CABLES.forEach(c=>{const h=hidden.has(c.type);c.el.style.display=h?"none":"";c.tr.style.display=h?"none":""})}
+
+// ---------- SELECT ----------
+const det=document.getElementById("detail");
+function select(id){
+  const c=CABLES.find(x=>x.id===id);
+  svg.classList.add("dim");
+  document.querySelectorAll(".cab.on,.dev.hl,tr.on").forEach(e=>e.classList.remove("on","hl"));
+  c.el.classList.add("on");c.tr.classList.add("on");
+  document.getElementById("d-"+c.from).classList.add("hl");document.getElementById("d-"+c.to).classList.add("hl");
+  det.innerHTML=`<div class="row"><h2 style="margin:0">${c.id}: ${DEV[c.from].n} → ${DEV[c.to].n}</h2><span class="pill ${c.ok?"ok":"vf"}">${c.ok?"Confirmed":"To verify"}</span></div>
+  <div><b>Cable:</b> ${c.cable}</div><div><b>Carries:</b> ${c.carries}</div>${c.note?`<div><b>Note:</b> ${c.note}</div>`:""}`;
+  det.classList.add("show");
+  try{history.replaceState(null,"","#"+id)}catch(e){}
+}
+function clearSel(){svg.classList.remove("dim");document.querySelectorAll(".cab.on,.dev.hl,tr.on").forEach(e=>e.classList.remove("on","hl"));det.classList.remove("show");try{history.replaceState(null,"",location.pathname)}catch(e){}}
+document.getElementById("clear").addEventListener("click",()=>{clearSel();hidden.clear();legend.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed","true"));applyFilter()});
+const h=location.hash.slice(1);if(h&&CABLES.some(c=>c.id===h))select(h);
+</script>
+</body>
+</html>
